@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>간트 차트 - Project Manager</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .gantt-container {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        margin-top: 20px;
+      }
+
+      .gantt-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+      }
+
+      .gantt-header h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .gantt-controls {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+      }
+
+      .gantt-controls select {
+        padding: 8px 12px;
+        font-size: 14px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        min-width: 200px;
+      }
+
+      .gantt-controls label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      /* Legend */
+      .gantt-legend {
+        display: flex;
+        gap: 20px;
+        padding: 10px 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 12px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .legend-bar {
+        width: 30px;
+        height: 12px;
+        border-radius: 2px;
+      }
+
+      .legend-bar.planned {
+        background: #3498db;
+        opacity: 0.5;
+      }
+
+      .legend-bar.actual {
+        background: #27ae60;
+      }
+
+      .legend-bar.delayed {
+        background: #e74c3c;
+      }
+
+      .legend-bar.in-progress {
+        background: #f39c12;
+      }
+
+      /* Gantt Chart */
+      .gantt-wrapper {
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: calc(100vh - 250px);
+      }
+
+      .gantt-chart {
+        display: grid;
+        min-width: 100%;
+      }
+
+      /* Timeline Header */
+      .timeline-header {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: #f8f9fa;
+        border-bottom: 2px solid #dee2e6;
+      }
+
+      .timeline-task-label {
+        min-width: 250px;
+        max-width: 250px;
+        padding: 10px 15px;
+        font-weight: 600;
+        font-size: 12px;
+        color: #666;
+        background: #f8f9fa;
+        border-right: 1px solid #dee2e6;
+        position: sticky;
+        left: 0;
+        z-index: 11;
+      }
+
+      .timeline-dates {
+        display: flex;
+        flex: 1;
+      }
+
+      .timeline-month {
+        text-align: center;
+        border-right: 1px solid #dee2e6;
+        background: #f1f3f5;
+      }
+
+      .timeline-month-label {
+        padding: 5px;
+        font-weight: 600;
+        font-size: 12px;
+        border-bottom: 1px solid #dee2e6;
+      }
+
+      .timeline-days {
+        display: flex;
+      }
+
+      .timeline-day {
+        min-width: 30px;
+        max-width: 30px;
+        padding: 5px 0;
+        text-align: center;
+        font-size: 10px;
+        color: #666;
+        border-right: 1px solid #eee;
+      }
+
+      .timeline-day.weekend {
+        background: #f8f9fa;
+        color: #aaa;
+      }
+
+      .timeline-day.today {
+        background: #fff3cd;
+        font-weight: 600;
+        color: #856404;
+      }
+
+      /* Task Rows */
+      .gantt-row {
+        display: flex;
+        border-bottom: 1px solid #eee;
+        min-height: 50px;
+      }
+
+      .gantt-row:hover {
+        background: #f8f9fa;
+      }
+
+      .gantt-row.group-header {
+        background: #e9ecef;
+      }
+
+      .task-label {
+        min-width: 250px;
+        max-width: 250px;
+        padding: 10px 15px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-right: 1px solid #dee2e6;
+        position: sticky;
+        left: 0;
+        background: white;
+        z-index: 5;
+      }
+
+      .gantt-row:hover .task-label {
+        background: #f8f9fa;
+      }
+
+      .gantt-row.group-header .task-label {
+        background: #e9ecef;
+        font-weight: 600;
+        color: white;
+      }
+
+      .task-name {
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .task-meta {
+        font-size: 11px;
+        color: #888;
+        margin-top: 2px;
+      }
+
+      .task-owners {
+        display: flex;
+        gap: 3px;
+        margin-top: 3px;
+      }
+
+      .owner-badge {
+        font-size: 9px;
+        padding: 1px 5px;
+        border-radius: 8px;
+        color: white;
+      }
+
+      /* Timeline Bars */
+      .task-timeline {
+        flex: 1;
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .timeline-grid {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+      }
+
+      .grid-day {
+        min-width: 30px;
+        max-width: 30px;
+        border-right: 1px solid #f0f0f0;
+        height: 100%;
+      }
+
+      .grid-day.weekend {
+        background: #fafafa;
+      }
+
+      .grid-day.today {
+        background: rgba(255, 243, 205, 0.5);
+        border-left: 2px solid #ffc107;
+      }
+
+      .bar-container {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 5px 0;
+        z-index: 2;
+      }
+
+      .gantt-bar {
+        height: 14px;
+        border-radius: 3px;
+        position: relative;
+        min-width: 4px;
+      }
+
+      .gantt-bar.planned {
+        background: #3498db;
+        opacity: 0.4;
+        margin-bottom: 2px;
+      }
+
+      .gantt-bar.actual {
+        background: #27ae60;
+      }
+
+      .gantt-bar.actual.delayed {
+        background: #e74c3c;
+      }
+
+      .gantt-bar.actual.in-progress {
+        background: #f39c12;
+        background: repeating-linear-gradient(
+          45deg,
+          #f39c12,
+          #f39c12 10px,
+          #e67e22 10px,
+          #e67e22 20px
+        );
+      }
+
+      .gantt-bar-label {
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-left: 5px;
+        font-size: 10px;
+        white-space: nowrap;
+        color: #666;
+      }
+
+      /* Progress indicator */
+      .progress-indicator {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 3px 0 0 3px;
+      }
+
+      /* Status badges */
+      .status-badge {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        margin-left: 5px;
+      }
+
+      .status-badge.completed {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      .status-badge.in-progress {
+        background: #fff3cd;
+        color: #856404;
+      }
+
+      .status-badge.delayed {
+        background: #f8d7da;
+        color: #721c24;
+      }
+
+      .status-badge.pending {
+        background: #e2e3e5;
+        color: #383d41;
+      }
+
+      /* Empty state */
+      .empty-state {
+        text-align: center;
+        padding: 60px 40px;
+        color: #999;
+      }
+
+      .empty-state h3 {
+        margin-bottom: 10px;
+        color: #666;
+      }
+
+      /* Zoom controls */
+      .zoom-controls {
+        display: flex;
+        gap: 5px;
+      }
+
+      .zoom-controls button {
+        padding: 5px 10px;
+        font-size: 12px;
+        background: #f8f9fa;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .zoom-controls button:hover {
+        background: #e9ecef;
+      }
+
+      .zoom-controls button.active {
+        background: #3498db;
+        color: white;
+        border-color: #3498db;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">Project Manager</div>
+      <ul class="nav-menu">
+        <li><a href="/" data-i18n="nav.dashboard">대시보드</a></li>
+        <li><a href="/projects.html" data-i18n="nav.projects">프로젝트</a></li>
+        <li>
+          <a href="/gantt.html" class="active" data-i18n="nav.gantt">간트 차트</a>
+        </li>
+        <li id="templatesNav" style="display:none">
+          <a href="/templates.html" data-i18n="nav.templates">템플릿 관리</a>
+        </li>
+        <li id="usersNav" style="display:none">
+          <a href="/users.html" data-i18n="users.title">사용자 관리</a>
+        </li>
+      </ul>
+      <div class="nav-user" id="navUser"></div>
+    </nav>
+
+    <div class="container">
+      <div class="gantt-container">
+        <div class="gantt-header">
+          <h2 data-i18n="gantt.title">간트 차트</h2>
+          <div class="gantt-controls">
+            <select id="projectSelect" onchange="loadGanttChart()">
+              <option value="" data-i18n="gantt.selectProject">
+                프로젝트를 선택하세요
+              </option>
+            </select>
+            <div class="zoom-controls">
+              <button
+                onclick="setZoom('day')"
+                id="zoomDay"
+                class="active"
+                data-i18n="gantt.day"
+              >
+                일
+              </button>
+              <button
+                onclick="setZoom('week')"
+                id="zoomWeek"
+                data-i18n="gantt.week"
+              >
+                주
+              </button>
+            </div>
+            <label>
+              <input
+                type="checkbox"
+                id="showCompleted"
+                checked
+                onchange="renderGantt()"
+              />
+              <span data-i18n="gantt.showCompleted">완료된 태스크 표시</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="gantt-legend">
+          <div class="legend-item">
+            <div class="legend-bar planned"></div>
+            <span data-i18n="gantt.plannedSchedule">계획 일정</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-bar actual"></div>
+            <span data-i18n="gantt.actualNormal">실제 진행 (정상)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-bar in-progress"></div>
+            <span data-i18n="gantt.inProgress">진행 중</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-bar delayed"></div>
+            <span data-i18n="gantt.delayed">지연</span>
+          </div>
+        </div>
+
+        <div class="gantt-wrapper" id="ganttWrapper">
+          <div class="empty-state">
+            <h3 data-i18n="gantt.selectProject">프로젝트를 선택하세요</h3>
+            <p data-i18n="gantt.selectProjectDesc">
+              위의 드롭다운에서 프로젝트를 선택하면 간트 차트가 표시됩니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/basepath.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+      let projects = [];
+      let currentProject = null;
+      let zoomLevel = "day"; // 'day' or 'week'
+      const dayWidth = 30;
+      let currentUser = null;
+
+      // =====================================================
+      // Authentication
+      // =====================================================
+      async function checkAuth() {
+        try {
+          const res = await fetch(url("/api/auth/me"));
+          if (!res.ok) {
+            window.location.href = url("/login.html");
+            return false;
+          }
+          currentUser = await res.json();
+          updateNavUser();
+          return true;
+        } catch (error) {
+          window.location.href = url("/login.html");
+          return false;
+        }
+      }
+
+      function updateNavUser() {
+        const navUser = document.getElementById("navUser");
+        if (currentUser) {
+          const roleLabels = { admin: t("users.roleAdmin"), manager: t("users.roleManager"), viewer: t("users.roleViewer") };
+          const roleLabel = roleLabels[currentUser.role] || currentUser.role;
+          navUser.innerHTML = `
+            <span>${currentUser.name} (${roleLabel})</span>
+            <button class="btn btn-sm" onclick="logout()">${t("auth.logout")}</button>
+          `;
+
+          // Show admin menus
+          if (currentUser.role === "admin") {
+            document.getElementById("templatesNav").style.display = "";
+            document.getElementById("usersNav").style.display = "";
+          }
+        }
+      }
+
+      async function logout() {
+        await fetch(url("/api/auth/logout"), { method: "POST" });
+        window.location.href = url("/login.html");
+      }
+
+      // =====================================================
+      // Initialization
+      // =====================================================
+      async function init() {
+        const authed = await checkAuth();
+        if (!authed) return;
+        await loadProjects();
+
+        // Check for project parameter in URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const projectId = urlParams.get("project");
+        if (projectId) {
+          document.getElementById("projectSelect").value = projectId;
+          loadGanttChart();
+        }
+      }
+
+      async function loadProjects() {
+        try {
+          const res = await fetch(url("/api/projects"));
+          projects = await res.json();
+
+          const select = document.getElementById("projectSelect");
+          select.innerHTML =
+            `<option value="">${t("gantt.selectProject")}</option>` +
+            projects
+              .map(
+                (p) =>
+                  `<option value="${p.project_id}">${escapeHtml(p.project_name)} (${escapeHtml(p.subcategory_name)})</option>`,
+              )
+              .join("");
+        } catch (error) {
+          console.error("Failed to load projects:", error);
+        }
+      }
+
+      async function loadGanttChart() {
+        const projectId = document.getElementById("projectSelect").value;
+        if (!projectId) {
+          document.getElementById("ganttWrapper").innerHTML = `
+          <div class="empty-state">
+            <h3>${t("gantt.selectProject")}</h3>
+            <p>${t("gantt.selectProjectDesc")}</p>
+          </div>
+        `;
+          return;
+        }
+
+        try {
+          const res = await fetch(url(`/api/projects/${projectId}`));
+          currentProject = await res.json();
+          renderGantt();
+        } catch (error) {
+          console.error("Failed to load project:", error);
+        }
+      }
+
+      function setZoom(level) {
+        zoomLevel = level;
+        document
+          .getElementById("zoomDay")
+          .classList.toggle("active", level === "day");
+        document
+          .getElementById("zoomWeek")
+          .classList.toggle("active", level === "week");
+        if (currentProject) {
+          renderGantt();
+        }
+      }
+
+      // =====================================================
+      // Gantt Chart Rendering
+      // =====================================================
+      function renderGantt() {
+        if (
+          !currentProject ||
+          !currentProject.tasks ||
+          currentProject.tasks.length === 0
+        ) {
+          document.getElementById("ganttWrapper").innerHTML = `
+          <div class="empty-state">
+            <h3>${t("gantt.noTasks")}</h3>
+            <p>${t("gantt.noTasksDesc")}</p>
+          </div>
+        `;
+          return;
+        }
+
+        const showCompleted = document.getElementById("showCompleted").checked;
+        let tasks = currentProject.tasks;
+
+        if (!showCompleted) {
+          tasks = tasks.filter(
+            (t) => t.status !== "completed" && t.status !== "skipped",
+          );
+        }
+
+        if (tasks.length === 0) {
+          document.getElementById("ganttWrapper").innerHTML = `
+          <div class="empty-state">
+            <h3>${t("gantt.noTasksToShow")}</h3>
+            <p>${t("gantt.showCompletedHint")}</p>
+          </div>
+        `;
+          return;
+        }
+
+        // Calculate date range
+        const { startDate, endDate, days } = calculateDateRange(tasks);
+
+        // Build timeline header
+        const timelineHeader = buildTimelineHeader(startDate, days);
+
+        // Build task rows
+        const taskRows = buildTaskRows(tasks, startDate, days);
+
+        document.getElementById("ganttWrapper").innerHTML = `
+        <div class="gantt-chart">
+          ${timelineHeader}
+          ${taskRows}
+        </div>
+      `;
+      }
+
+      function calculateDateRange(tasks) {
+        let minDate = null;
+        let maxDate = null;
+
+        for (const task of tasks) {
+          const dates = [
+            task.planned_start_date,
+            task.planned_end_date,
+            task.actual_start_date,
+            task.actual_end_date,
+          ].filter((d) => d);
+
+          for (const d of dates) {
+            const date = new Date(d);
+            if (!minDate || date < minDate) minDate = new Date(date);
+            if (!maxDate || date > maxDate) maxDate = new Date(date);
+          }
+        }
+
+        // Add padding
+        minDate.setDate(minDate.getDate() - 3);
+        maxDate.setDate(maxDate.getDate() + 7);
+
+        // Include today if not in range
+        const today = new Date();
+        if (today < minDate) minDate = new Date(today);
+        if (today > maxDate) maxDate = new Date(today);
+
+        const days = [];
+        const current = new Date(minDate);
+        while (current <= maxDate) {
+          days.push(new Date(current));
+          current.setDate(current.getDate() + 1);
+        }
+
+        return { startDate: minDate, endDate: maxDate, days };
+      }
+
+      function buildTimelineHeader(startDate, days) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Group days by month
+        const months = {};
+        for (const day of days) {
+          const monthKey = `${day.getFullYear()}-${day.getMonth()}`;
+          if (!months[monthKey]) {
+            months[monthKey] = {
+              label: `${day.getFullYear()}년 ${day.getMonth() + 1}월`,
+              days: [],
+            };
+          }
+          months[monthKey].days.push(day);
+        }
+
+        let monthsHtml = "";
+        for (const monthKey in months) {
+          const month = months[monthKey];
+          const daysHtml = month.days
+            .map((day) => {
+              const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+              const isToday = day.toDateString() === today.toDateString();
+              return `<div class="timeline-day ${isWeekend ? "weekend" : ""} ${isToday ? "today" : ""}">${day.getDate()}</div>`;
+            })
+            .join("");
+
+          monthsHtml += `
+          <div class="timeline-month" style="width: ${month.days.length * dayWidth}px">
+            <div class="timeline-month-label">${month.label}</div>
+            <div class="timeline-days">${daysHtml}</div>
+          </div>
+        `;
+        }
+
+        return `
+        <div class="timeline-header">
+          <div class="timeline-task-label">태스크</div>
+          <div class="timeline-dates">${monthsHtml}</div>
+        </div>
+      `;
+      }
+
+      function buildTaskRows(tasks, startDate, days) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Group tasks
+        const grouped = {};
+        const ungrouped = [];
+
+        for (const task of tasks) {
+          if (task.group_id) {
+            if (!grouped[task.group_id]) {
+              grouped[task.group_id] = {
+                name: task.group_name,
+                color: task.group_color,
+                tasks: [],
+              };
+            }
+            grouped[task.group_id].tasks.push(task);
+          } else {
+            ungrouped.push(task);
+          }
+        }
+
+        let html = "";
+
+        // Render grouped tasks
+        for (const groupId in grouped) {
+          const group = grouped[groupId];
+
+          // Group header row
+          html += `
+          <div class="gantt-row group-header">
+            <div class="task-label" style="background: ${group.color || "#6c757d"}">
+              <span class="task-name">${escapeHtml(group.name)} (${group.tasks.length})</span>
+            </div>
+            <div class="task-timeline">
+              ${buildGridDays(days, today)}
+            </div>
+          </div>
+        `;
+
+          // Task rows
+          for (const task of group.tasks) {
+            html += buildTaskRow(task, startDate, days, today);
+          }
+        }
+
+        // Render ungrouped tasks
+        for (const task of ungrouped) {
+          html += buildTaskRow(task, startDate, days, today);
+        }
+
+        return html;
+      }
+
+      function buildGridDays(days, today) {
+        return `
+        <div class="timeline-grid">
+          ${days
+            .map((day) => {
+              const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+              const isToday = day.toDateString() === today.toDateString();
+              return `<div class="grid-day ${isWeekend ? "weekend" : ""} ${isToday ? "today" : ""}"></div>`;
+            })
+            .join("")}
+        </div>
+      `;
+      }
+
+      function buildTaskRow(task, startDate, days, today) {
+        const plannedStart = task.planned_start_date
+          ? new Date(task.planned_start_date)
+          : null;
+        const plannedEnd = task.planned_end_date
+          ? new Date(task.planned_end_date)
+          : null;
+        const actualStart = task.actual_start_date
+          ? new Date(task.actual_start_date)
+          : null;
+        const actualEnd = task.actual_end_date
+          ? new Date(task.actual_end_date)
+          : null;
+
+        // Calculate bar positions
+        let plannedBar = "";
+        let actualBar = "";
+
+        if (plannedStart && plannedEnd) {
+          const plannedLeft = daysBetween(startDate, plannedStart) * dayWidth;
+          const plannedWidth =
+            (daysBetween(plannedStart, plannedEnd) + 1) * dayWidth;
+          plannedBar = `<div class="gantt-bar planned" style="width: ${plannedWidth}px"></div>`;
+        }
+
+        if (actualStart) {
+          const actualLeft = daysBetween(startDate, actualStart) * dayWidth;
+          let actualEndDate = actualEnd || today;
+          if (task.status === "in_progress" && !actualEnd) {
+            actualEndDate = today;
+          }
+          const actualWidth = Math.max(
+            (daysBetween(actualStart, actualEndDate) + 1) * dayWidth,
+            dayWidth,
+          );
+
+          // Determine if delayed
+          let barClass = "actual";
+          if (task.status === "in_progress") {
+            barClass += " in-progress";
+          }
+          if (
+            plannedEnd &&
+            actualEndDate > plannedEnd &&
+            task.status !== "completed"
+          ) {
+            barClass += " delayed";
+          } else if (actualEnd && plannedEnd && actualEnd > plannedEnd) {
+            barClass += " delayed";
+          }
+
+          actualBar = `<div class="gantt-bar ${barClass}" style="width: ${actualWidth}px"></div>`;
+        }
+
+        // Calculate left position (use earliest of planned or actual)
+        let leftPos = 0;
+        if (plannedStart && actualStart) {
+          leftPos =
+            daysBetween(
+              startDate,
+              plannedStart < actualStart ? plannedStart : actualStart,
+            ) * dayWidth;
+        } else if (plannedStart) {
+          leftPos = daysBetween(startDate, plannedStart) * dayWidth;
+        } else if (actualStart) {
+          leftPos = daysBetween(startDate, actualStart) * dayWidth;
+        }
+
+        // Status badge
+        let statusBadge = "";
+        if (task.status === "completed") {
+          statusBadge = '<span class="status-badge completed">완료</span>';
+        } else if (task.status === "in_progress") {
+          statusBadge = '<span class="status-badge in-progress">진행중</span>';
+        } else if (
+          plannedStart &&
+          today > plannedStart &&
+          task.status === "pending"
+        ) {
+          statusBadge = '<span class="status-badge delayed">지연</span>';
+        }
+
+        // Owners
+        const ownersHtml =
+          task.owners && task.owners.length > 0
+            ? `<div class="task-owners">${task.owners
+                .map(
+                  (o) =>
+                    `<span class="owner-badge" style="background: ${o.color}">${escapeHtml(o.name)}</span>`,
+                )
+                .join("")}</div>`
+            : "";
+
+        return `
+        <div class="gantt-row">
+          <div class="task-label">
+            <div class="task-name">${escapeHtml(task.name)}${statusBadge}</div>
+            ${ownersHtml}
+            <div class="task-meta">
+              ${task.planned_start_date || ""} ~ ${task.planned_end_date || ""}
+            </div>
+          </div>
+          <div class="task-timeline">
+            ${buildGridDays(days, today)}
+            <div class="bar-container" style="left: ${leftPos}px">
+              ${plannedBar}
+              ${actualBar}
+            </div>
+          </div>
+        </div>
+      `;
+      }
+
+      // =====================================================
+      // Utilities
+      // =====================================================
+      function daysBetween(date1, date2) {
+        const oneDay = 24 * 60 * 60 * 1000;
+        return Math.round((date2 - date1) / oneDay);
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Reload on language change
+      window.addEventListener("languageChanged", () => {
+        updateNavUser();
+        loadProjects();
+        if (currentProject) {
+          renderGantt();
+        }
+      });
+
+      // Initialize
+      init();
+    </script>
+  </body>
+</html>

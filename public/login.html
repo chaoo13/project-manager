@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Project Manager</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .auth-container {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+      .auth-card {
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        width: 100%;
+        max-width: 400px;
+      }
+      .auth-card h1 {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        color: #333;
+      }
+      .auth-card .form-group {
+        margin-bottom: 1rem;
+      }
+      .auth-card label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: #555;
+      }
+      .auth-card input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 1rem;
+        box-sizing: border-box;
+      }
+      .auth-card input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+      }
+      .auth-card .btn-primary {
+        width: 100%;
+        padding: 0.75rem;
+        font-size: 1rem;
+        margin-top: 1rem;
+      }
+      .auth-card .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 0.75rem;
+        border-radius: 4px;
+        margin-bottom: 1rem;
+        display: none;
+      }
+      .auth-card .auth-links {
+        text-align: center;
+        margin-top: 1.5rem;
+        color: #666;
+      }
+      .auth-card .auth-links a {
+        color: #667eea;
+        text-decoration: none;
+      }
+      .auth-card .auth-links a:hover {
+        text-decoration: underline;
+      }
+      .verification-notice {
+        background: #fff3cd;
+        color: #856404;
+        padding: 1rem;
+        border-radius: 4px;
+        margin-bottom: 1rem;
+        display: none;
+      }
+      .verification-notice button {
+        background: none;
+        border: none;
+        color: #667eea;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 0;
+        font-size: inherit;
+      }
+      .lang-toggle {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(255, 255, 255, 0.9);
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="auth-container">
+      <button class="lang-toggle" onclick="toggleLanguage()" id="langToggle">English</button>
+      <div class="auth-card">
+        <h1 data-i18n="auth.login">로그인</h1>
+        <div class="error-message" id="errorMessage"></div>
+        <div class="verification-notice" id="verificationNotice">
+          이메일 인증이 필요합니다.
+          <button onclick="resendVerification()">인증 메일 재발송</button>
+        </div>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="email" data-i18n="auth.email">이메일</label>
+            <input type="email" id="email" name="email" required />
+          </div>
+          <div class="form-group">
+            <label for="password" data-i18n="auth.password">비밀번호</label>
+            <input type="password" id="password" name="password" required />
+          </div>
+          <button type="submit" class="btn btn-primary" data-i18n="auth.loginBtn">
+            로그인
+          </button>
+        </form>
+        <div class="auth-links">
+          <span data-i18n="auth.noAccount">계정이 없으신가요?</span>
+          <a href="/register.html" data-i18n="auth.registerLink">회원가입</a>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/basepath.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+      // Check if already logged in
+      async function checkAuth() {
+        try {
+          const res = await fetch(url("/api/auth/me"));
+          if (res.ok) {
+            window.location.href = url("/");
+          }
+        } catch (error) {
+          // Not logged in, stay on login page
+        }
+      }
+      checkAuth();
+
+      document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errorDiv = document.getElementById("errorMessage");
+        errorDiv.style.display = "none";
+
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+
+        try {
+          const res = await fetch(url("/api/auth/login"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+
+          const data = await res.json();
+
+          if (res.ok) {
+            window.location.href = url("/");
+          } else {
+            if (data.needsVerification) {
+              window.pendingVerificationEmail = data.email;
+              document.getElementById("verificationNotice").style.display = "block";
+              errorDiv.style.display = "none";
+            } else {
+              errorDiv.textContent = data.error || t("auth.loginError");
+              errorDiv.style.display = "block";
+              document.getElementById("verificationNotice").style.display = "none";
+            }
+          }
+        } catch (error) {
+          errorDiv.textContent = t("auth.networkError");
+          errorDiv.style.display = "block";
+        }
+      });
+
+      async function resendVerification() {
+        const email = window.pendingVerificationEmail || document.getElementById("email").value;
+        if (!email) {
+          alert("이메일을 입력해주세요.");
+          return;
+        }
+
+        try {
+          const res = await fetch(url("/api/auth/resend-verification"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email })
+          });
+
+          const data = await res.json();
+          if (res.ok) {
+            alert("인증 메일이 발송되었습니다. 이메일을 확인해주세요.");
+          } else {
+            alert(data.error || "발송에 실패했습니다.");
+          }
+        } catch (error) {
+          alert("서버 연결에 실패했습니다.");
+        }
+      }
+    </script>
+  </body>
+</html>

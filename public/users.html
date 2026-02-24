@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Management - Project Manager</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .user-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+      }
+      @media (max-width: 1024px) {
+        .user-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .user-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+      .user-card-header {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .user-card-body {
+        padding: 1rem;
+        max-height: 500px;
+        overflow-y: auto;
+      }
+      .user-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem;
+        border-bottom: 1px solid #eee;
+      }
+      .user-item:last-child {
+        border-bottom: none;
+      }
+      .user-info {
+        flex: 1;
+      }
+      .user-name {
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+      }
+      .user-email {
+        font-size: 0.85rem;
+        color: #666;
+      }
+      .user-role {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        margin-left: 0.5rem;
+      }
+      .role-admin {
+        background: #e74c3c;
+        color: white;
+      }
+      .role-manager {
+        background: #3498db;
+        color: white;
+      }
+      .role-viewer {
+        background: #95a5a6;
+        color: white;
+      }
+      .user-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .permission-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+        background: #f8f9fa;
+        border-radius: 4px;
+        margin-bottom: 0.5rem;
+      }
+      .permission-type {
+        font-size: 0.8rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+      }
+      .permission-edit {
+        background: #27ae60;
+        color: white;
+      }
+      .permission-view {
+        background: #3498db;
+        color: white;
+      }
+      .modal-form select {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        margin-bottom: 1rem;
+      }
+      .status-active {
+        color: #27ae60;
+      }
+      .status-inactive {
+        color: #e74c3c;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">Project Manager</div>
+      <ul class="nav-menu">
+        <li><a href="/" data-i18n="nav.dashboard">대시보드</a></li>
+        <li><a href="/projects.html" data-i18n="nav.projects">프로젝트</a></li>
+        <li><a href="/gantt.html" data-i18n="nav.gantt">간트 차트</a></li>
+        <li>
+          <a href="/templates.html" data-i18n="nav.templates">템플릿 관리</a>
+        </li>
+        <li>
+          <a href="/users.html" class="active" data-i18n="users.title">사용자 관리</a>
+        </li>
+      </ul>
+      <div class="nav-user" id="navUser"></div>
+    </nav>
+
+    <div class="container">
+      <h1 data-i18n="users.title">사용자 관리</h1>
+
+      <div class="user-grid">
+        <!-- Users List -->
+        <div class="user-card">
+          <div class="user-card-header">
+            <h3 data-i18n="users.list">사용자 목록</h3>
+          </div>
+          <div class="user-card-body" id="usersList">
+            <p class="empty-message" data-i18n="common.loading">로딩 중...</p>
+          </div>
+        </div>
+
+        <!-- Permissions -->
+        <div class="user-card">
+          <div class="user-card-header">
+            <h3 data-i18n="users.permissions">권한 관리</h3>
+            <button class="btn btn-sm btn-primary" onclick="showAddPermissionModal()" data-i18n="users.addPermission">
+              권한 추가
+            </button>
+          </div>
+          <div class="user-card-body" id="permissionsList">
+            <p class="empty-message" data-i18n="common.loading">로딩 중...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div class="modal" id="editUserModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 data-i18n="users.editUser">사용자 편집</h3>
+          <button class="modal-close" onclick="closeModal('editUserModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="editUserForm">
+            <input type="hidden" id="editUserId" />
+            <div class="form-group">
+              <label data-i18n="common.name">이름</label>
+              <input type="text" id="editUserName" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="users.role">역할</label>
+              <select id="editUserRole">
+                <option value="admin" data-i18n="users.roleAdmin">관리자</option>
+                <option value="manager" data-i18n="users.roleManager">프로젝트 매니저</option>
+                <option value="viewer" data-i18n="users.roleViewer">뷰어</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label data-i18n="common.status">상태</label>
+              <select id="editUserActive">
+                <option value="1" data-i18n="users.active">활성</option>
+                <option value="0" data-i18n="users.inactive">비활성</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" data-i18n="common.save">저장</button>
+              <button type="button" class="btn btn-secondary" onclick="closeModal('editUserModal')" data-i18n="common.cancel">
+                취소
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Permission Modal -->
+    <div class="modal" id="addPermissionModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 data-i18n="users.addPermission">권한 추가</h3>
+          <button class="modal-close" onclick="closeModal('addPermissionModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="addPermissionForm">
+            <div class="form-group">
+              <label data-i18n="auth.name">사용자</label>
+              <select id="permissionUserId" required>
+                <option value="">-- 선택 --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label data-i18n="projects.title">프로젝트</label>
+              <select id="permissionProjectId" required>
+                <option value="">-- 선택 --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label data-i18n="users.permissions">권한 유형</label>
+              <select id="permissionType" required>
+                <option value="edit" data-i18n="users.permissionEdit">수정 권한</option>
+                <option value="view" data-i18n="users.permissionView">조회 권한</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" data-i18n="common.add">추가</button>
+              <button type="button" class="btn btn-secondary" onclick="closeModal('addPermissionModal')" data-i18n="common.cancel">
+                취소
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/basepath.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+      let currentUser = null;
+      let users = [];
+      let projects = [];
+      let permissions = [];
+
+      async function checkAuth() {
+        try {
+          const res = await fetch(url("/api/auth/me"));
+          if (!res.ok) {
+            window.location.href = url("/login.html");
+            return;
+          }
+          currentUser = await res.json();
+
+          if (currentUser.role !== "admin") {
+            alert(t("users.noPermission"));
+            window.location.href = url("/");
+            return;
+          }
+
+          updateNavUser();
+          loadData();
+        } catch (error) {
+          window.location.href = url("/login.html");
+        }
+      }
+
+      function updateNavUser() {
+        const navUser = document.getElementById("navUser");
+        if (currentUser) {
+          const roleLabel = t(`users.role${currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1)}`);
+          navUser.innerHTML = `
+            <span>${currentUser.name} (${roleLabel})</span>
+            <button class="btn btn-sm" onclick="logout()" data-i18n="auth.logout">로그아웃</button>
+          `;
+        }
+      }
+
+      async function logout() {
+        await fetch(url("/api/auth/logout"), { method: "POST" });
+        window.location.href = url("/login.html");
+      }
+
+      async function loadData() {
+        await Promise.all([loadUsers(), loadProjects(), loadPermissions()]);
+      }
+
+      async function loadUsers() {
+        try {
+          const res = await fetch(url("/api/auth/users"));
+          users = await res.json();
+          renderUsers();
+        } catch (error) {
+          console.error("Failed to load users:", error);
+        }
+      }
+
+      async function loadProjects() {
+        try {
+          const res = await fetch(url("/api/projects"));
+          projects = await res.json();
+        } catch (error) {
+          console.error("Failed to load projects:", error);
+        }
+      }
+
+      async function loadPermissions() {
+        try {
+          const res = await fetch(url("/api/auth/permissions"));
+          permissions = await res.json();
+          renderPermissions();
+        } catch (error) {
+          console.error("Failed to load permissions:", error);
+        }
+      }
+
+      function getRoleClass(role) {
+        return {
+          admin: "role-admin",
+          manager: "role-manager",
+          viewer: "role-viewer",
+        }[role] || "role-viewer";
+      }
+
+      function getRoleLabel(role) {
+        return {
+          admin: t("users.roleAdmin"),
+          manager: t("users.roleManager"),
+          viewer: t("users.roleViewer"),
+        }[role] || role;
+      }
+
+      function renderUsers() {
+        const container = document.getElementById("usersList");
+        if (users.length === 0) {
+          container.innerHTML = `<p class="empty-message">${t("common.noData")}</p>`;
+          return;
+        }
+
+        container.innerHTML = users.map(user => `
+          <div class="user-item">
+            <div class="user-info">
+              <div class="user-name">
+                ${escapeHtml(user.name)}
+                <span class="user-role ${getRoleClass(user.role)}">${getRoleLabel(user.role)}</span>
+                ${user.is_active ? "" : `<span class="status-inactive">(${t("users.inactive")})</span>`}
+              </div>
+              <div class="user-email">${escapeHtml(user.email)}</div>
+            </div>
+            <div class="user-actions">
+              <button class="btn btn-sm" onclick="editUser(${user.id})">${t("common.edit")}</button>
+              ${user.id !== currentUser.id ? `<button class="btn btn-sm btn-danger" onclick="deleteUser(${user.id})">${t("common.delete")}</button>` : ""}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderPermissions() {
+        const container = document.getElementById("permissionsList");
+        if (permissions.length === 0) {
+          container.innerHTML = `<p class="empty-message">${t("common.noData")}</p>`;
+          return;
+        }
+
+        container.innerHTML = permissions.map(perm => `
+          <div class="permission-item">
+            <div>
+              <strong>${escapeHtml(perm.user_name)}</strong>
+              <span class="permission-type ${perm.permission_type === "edit" ? "permission-edit" : "permission-view"}">
+                ${perm.permission_type === "edit" ? t("users.permissionEdit") : t("users.permissionView")}
+              </span>
+              <br />
+              <small>${escapeHtml(perm.project_name)}</small>
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="deletePermission(${perm.id})">${t("common.delete")}</button>
+          </div>
+        `).join("");
+      }
+
+      function editUser(userId) {
+        const user = users.find(u => u.id === userId);
+        if (!user) return;
+
+        document.getElementById("editUserId").value = user.id;
+        document.getElementById("editUserName").value = user.name;
+        document.getElementById("editUserRole").value = user.role;
+        document.getElementById("editUserActive").value = user.is_active ? "1" : "0";
+
+        openModal("editUserModal");
+      }
+
+      async function deleteUser(userId) {
+        if (!confirm(t("msg.confirmDelete"))) return;
+
+        try {
+          const res = await fetch(url(`/api/auth/users/${userId}`), { method: "DELETE" });
+          if (res.ok) {
+            loadUsers();
+          } else {
+            const data = await res.json();
+            alert(data.error || t("msg.deleteFailed"));
+          }
+        } catch (error) {
+          alert(t("msg.deleteFailed"));
+        }
+      }
+
+      document.getElementById("editUserForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const userId = document.getElementById("editUserId").value;
+        const data = {
+          name: document.getElementById("editUserName").value,
+          role: document.getElementById("editUserRole").value,
+          is_active: parseInt(document.getElementById("editUserActive").value),
+        };
+
+        try {
+          const res = await fetch(url(`/api/auth/users/${userId}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          if (res.ok) {
+            closeModal("editUserModal");
+            loadUsers();
+          } else {
+            const result = await res.json();
+            alert(result.error || t("msg.saveFailed"));
+          }
+        } catch (error) {
+          alert(t("msg.saveFailed"));
+        }
+      });
+
+      function showAddPermissionModal() {
+        // Populate user dropdown (only managers and viewers)
+        const userSelect = document.getElementById("permissionUserId");
+        userSelect.innerHTML = '<option value="">-- 선택 --</option>' +
+          users
+            .filter(u => u.role !== "admin")
+            .map(u => `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.email)})</option>`)
+            .join("");
+
+        // Populate project dropdown
+        const projectSelect = document.getElementById("permissionProjectId");
+        projectSelect.innerHTML = '<option value="">-- 선택 --</option>' +
+          projects.map(p => `<option value="${p.project_id}">${escapeHtml(p.project_name)}</option>`).join("");
+
+        openModal("addPermissionModal");
+      }
+
+      document.getElementById("addPermissionForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = {
+          user_id: parseInt(document.getElementById("permissionUserId").value),
+          project_id: parseInt(document.getElementById("permissionProjectId").value),
+          permission_type: document.getElementById("permissionType").value,
+        };
+
+        try {
+          const res = await fetch(url("/api/auth/permissions"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          if (res.ok) {
+            closeModal("addPermissionModal");
+            loadPermissions();
+          } else {
+            const result = await res.json();
+            alert(result.error || t("msg.saveFailed"));
+          }
+        } catch (error) {
+          alert(t("msg.saveFailed"));
+        }
+      });
+
+      async function deletePermission(permissionId) {
+        if (!confirm(t("msg.confirmDelete"))) return;
+
+        try {
+          const res = await fetch(url(`/api/auth/permissions/${permissionId}`), { method: "DELETE" });
+          if (res.ok) {
+            loadPermissions();
+          } else {
+            const data = await res.json();
+            alert(data.error || t("msg.deleteFailed"));
+          }
+        } catch (error) {
+          alert(t("msg.deleteFailed"));
+        }
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("active");
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("active");
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      window.addEventListener("languageChanged", () => {
+        renderUsers();
+        renderPermissions();
+        updateNavUser();
+      });
+
+      checkAuth();
+    </script>
+  </body>
+</html>

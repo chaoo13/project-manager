@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>프로젝트 관리 - Project Manager</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .project-layout {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 20px;
+        min-height: calc(100vh - 120px);
+      }
+
+      @media (max-width: 1000px) {
+        .project-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .project-list-section {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+      }
+
+      .section-header h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .project-list {
+        padding: 10px;
+        max-height: 70vh;
+        overflow-y: auto;
+      }
+
+      .project-item {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        background: #f8f9fa;
+        cursor: pointer;
+        transition: all 0.2s;
+        border-left: 4px solid transparent;
+      }
+
+      .project-item:hover {
+        background: #e9ecef;
+      }
+
+      .project-item.active {
+        background: #e8f4fd;
+        border-left-color: #3498db;
+      }
+
+      .project-item.delayed {
+        border-left-color: #e74c3c;
+      }
+
+      .project-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 8px;
+      }
+
+      .project-item h4 {
+        margin: 0 0 4px 0;
+        font-size: 14px;
+      }
+
+      .project-item p {
+        font-size: 12px;
+        color: #666;
+        margin: 0;
+      }
+
+      .project-meta {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+
+      .project-detail-section {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .project-detail-header {
+        padding: 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+      }
+
+      .project-detail-header h2 {
+        margin: 0 0 10px 0;
+      }
+
+      .project-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+      }
+
+      .project-info-item {
+        font-size: 14px;
+      }
+
+      .project-info-item label {
+        color: #666;
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+      }
+
+      .project-info-item span {
+        font-weight: 500;
+      }
+
+      .project-info-item input {
+        padding: 6px 10px;
+        font-size: 14px;
+        width: 150px;
+      }
+
+      .project-detail-body {
+        padding: 20px;
+        max-height: calc(100vh - 300px);
+        overflow-y: auto;
+      }
+
+      /* Members Section */
+      .members-section {
+        margin-bottom: 25px;
+      }
+
+      .members-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .members-header h3 {
+        margin: 0;
+        font-size: 14px;
+      }
+
+      .members-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .member-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+
+      .member-affiliation {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        color: white;
+      }
+
+      .member-delete {
+        background: none;
+        border: none;
+        color: #999;
+        cursor: pointer;
+        padding: 0 4px;
+        font-size: 16px;
+      }
+
+      .member-delete:hover {
+        color: #e74c3c;
+      }
+
+      /* Task Groups */
+      .task-group {
+        margin-bottom: 20px;
+      }
+
+      .task-group-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        color: white;
+        font-weight: 600;
+      }
+
+      .task-group-header .group-count {
+        background: rgba(255, 255, 255, 0.3);
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 12px;
+      }
+
+      /* Task Items */
+      .task-row {
+        display: grid;
+        grid-template-columns: 2fr 140px 140px 70px 90px;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        margin-bottom: 6px;
+        align-items: center;
+        font-size: 12px;
+      }
+
+      .task-row.delayed {
+        background: #fdf2f2;
+        border-left: 3px solid #e74c3c;
+      }
+
+      .task-row.completed {
+        background: #f0fdf4;
+        opacity: 0.8;
+      }
+
+      .task-row.in-progress {
+        background: #eff6ff;
+        border-left: 3px solid #3498db;
+      }
+
+      .task-name-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .task-name {
+        font-weight: 500;
+        font-size: 13px;
+      }
+
+      .task-owners {
+        display: flex;
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+
+      .owner-badge {
+        font-size: 9px;
+        padding: 1px 5px;
+        border-radius: 8px;
+        color: white;
+      }
+
+      .date-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .date-cell small {
+        color: #999;
+        font-size: 10px;
+      }
+
+      .date-cell .date-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .date-cell .planned-date {
+        color: #666;
+        font-size: 11px;
+        min-width: 75px;
+      }
+
+      .date-cell input[type="date"] {
+        width: 115px;
+        padding: 4px 6px;
+        font-size: 11px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+
+      .delay-cell {
+        text-align: center;
+      }
+
+      .delay-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .delay-badge.delayed {
+        background: #fde8e8;
+        color: #c0392b;
+      }
+
+      .delay-badge.on-time {
+        background: #e8fdf0;
+        color: #27ae60;
+      }
+
+      .delay-badge.remaining {
+        background: #e8f4fd;
+        color: #2980b9;
+      }
+
+      .status-cell select {
+        padding: 5px 8px;
+        font-size: 11px;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+        width: 100%;
+      }
+
+      /* Header row */
+      .task-header-row {
+        display: grid;
+        grid-template-columns: 2fr 140px 140px 70px 90px;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #e9ecef;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #666;
+      }
+
+      .task-header-row > div {
+        text-align: center;
+      }
+
+      .task-header-row > div:first-child {
+        text-align: left;
+      }
+
+      /* Progress bar */
+      .progress-container {
+        margin-top: 10px;
+      }
+
+      .progress-bar {
+        height: 6px;
+        background: #e9ecef;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .progress-bar-fill {
+        height: 100%;
+        background: #27ae60;
+        transition: width 0.3s;
+      }
+
+      .progress-text {
+        font-size: 12px;
+        color: #666;
+        margin-top: 5px;
+      }
+
+      /* Modal wide */
+      .modal-wide {
+        max-width: 700px;
+      }
+
+      /* Members input */
+      .member-input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 10px;
+        margin-bottom: 10px;
+        align-items: end;
+      }
+
+      .member-input-row .form-group {
+        margin-bottom: 0;
+      }
+
+      .filter-bar {
+        display: flex;
+        gap: 10px;
+        padding: 10px;
+        border-bottom: 1px solid #e9ecef;
+      }
+
+      .filter-bar select {
+        padding: 8px;
+        font-size: 13px;
+      }
+
+      /* Empty state */
+      .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #999;
+      }
+
+      .empty-state h3 {
+        margin-bottom: 10px;
+        color: #666;
+      }
+
+      /* Add member inline */
+      .add-member-inline {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border: 1px dashed #ccc;
+      }
+
+      .add-member-inline input,
+      .add-member-inline select {
+        padding: 5px 8px;
+        font-size: 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+
+      .add-member-inline input {
+        width: 100px;
+      }
+
+      .add-member-inline select {
+        width: 90px;
+      }
+
+      .add-member-inline button {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+
+      /* Gantt button */
+      .btn-gantt {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 8px 14px;
+        background: #9b59b6;
+        color: white;
+        text-decoration: none;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: background 0.2s;
+      }
+
+      .btn-gantt:hover {
+        background: #8e44ad;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">Project Manager</div>
+      <ul class="nav-menu">
+        <li><a href="/" data-i18n="nav.dashboard">대시보드</a></li>
+        <li>
+          <a href="/projects.html" class="active" data-i18n="nav.projects">프로젝트</a>
+        </li>
+        <li><a href="/gantt.html" data-i18n="nav.gantt">간트 차트</a></li>
+        <li id="templatesNav" style="display:none">
+          <a href="/templates.html" data-i18n="nav.templates">템플릿 관리</a>
+        </li>
+        <li id="usersNav" style="display:none">
+          <a href="/users.html" data-i18n="users.title">사용자 관리</a>
+        </li>
+      </ul>
+      <div class="nav-user" id="navUser"></div>
+    </nav>
+
+    <div class="container">
+      <div class="project-layout">
+        <!-- Left: Project List -->
+        <div class="project-list-section">
+          <div class="section-header">
+            <h2 data-i18n="projects.list">프로젝트 목록</h2>
+            <button
+              onclick="showNewProjectModal()"
+              data-i18n="projects.newProject"
+            >
+              + 새 프로젝트
+            </button>
+          </div>
+          <div class="filter-bar">
+            <select id="statusFilter" onchange="loadProjects()">
+              <option value="" data-i18n="projects.allStatus">모든 상태</option>
+              <option value="active" selected data-i18n="status.active">
+                진행 중
+              </option>
+              <option value="completed" data-i18n="status.completed">
+                완료
+              </option>
+              <option value="on_hold" data-i18n="status.on_hold">보류</option>
+              <option value="cancelled" data-i18n="status.cancelled">
+                취소
+              </option>
+            </select>
+          </div>
+          <div class="project-list" id="projectList">
+            <div class="empty-state">
+              <p data-i18n="projects.noProjects">프로젝트가 없습니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Project Detail -->
+        <div class="project-detail-section">
+          <div id="projectDetail">
+            <div class="empty-state" style="padding: 80px 40px">
+              <h3 data-i18n="projects.selectProject">프로젝트를 선택하세요</h3>
+              <p data-i18n="projects.selectProjectDesc">
+                왼쪽 목록에서 프로젝트를 선택하거나 새 프로젝트를 생성하세요.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Project Modal -->
+    <div class="modal-overlay" id="projectModal">
+      <div class="modal modal-wide">
+        <div class="modal-header">
+          <h3 id="projectModalTitle" data-i18n="projects.newProject">
+            새 프로젝트
+          </h3>
+          <button class="modal-close" onclick="closeProjectModal()">
+            &times;
+          </button>
+        </div>
+        <form id="projectForm" onsubmit="saveProject(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label
+                ><span data-i18n="projects.projectName">프로젝트명</span>
+                *</label
+              >
+              <input type="text" id="projectName" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="projects.projectNumber">프로젝트 번호</label>
+              <input type="text" id="projectNumber" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label
+                ><span data-i18n="projects.category">카테고리</span> *</label
+              >
+              <select
+                id="projectCategory"
+                required
+                onchange="loadSubcategoriesForProject()"
+              >
+                <option value="" data-i18n="form.select">선택하세요</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label
+                ><span data-i18n="projects.subcategory">서브카테고리</span>
+                *</label
+              >
+              <select id="projectSubcategory" required>
+                <option value="" data-i18n="form.select">선택하세요</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label data-i18n="projects.customerName">고객사명</label>
+              <input type="text" id="customerName" />
+            </div>
+            <div class="form-group">
+              <label data-i18n="projects.customerCode">고객 코드</label>
+              <input type="text" id="customerCode" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label
+                ><span data-i18n="projects.startDate">시작일</span> *</label
+              >
+              <input type="date" id="projectStartDate" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="projects.targetDate">목표 완료일</label>
+              <input type="date" id="projectTargetDate" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label data-i18n="common.description">설명</label>
+            <textarea id="projectDescription" rows="2"></textarea>
+          </div>
+
+          <div class="btn-group" style="margin-top: 20px">
+            <button type="submit" data-i18n="common.save">저장</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeProjectModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="js/basepath.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+      let projects = [];
+      let categories = [];
+      let subcategories = [];
+      let affiliations = [];
+      let owners = [];
+      let currentProject = null;
+      let currentUser = null;
+
+      // =====================================================
+      // Authentication
+      // =====================================================
+      async function checkAuth() {
+        try {
+          const res = await fetch(url("/api/auth/me"));
+          if (!res.ok) {
+            window.location.href = url("/login.html");
+            return false;
+          }
+          currentUser = await res.json();
+          updateNavUser();
+          return true;
+        } catch (error) {
+          window.location.href = url("/login.html");
+          return false;
+        }
+      }
+
+      function updateNavUser() {
+        const navUser = document.getElementById("navUser");
+        if (currentUser) {
+          const roleLabels = { admin: t("users.roleAdmin"), manager: t("users.roleManager"), viewer: t("users.roleViewer") };
+          const roleLabel = roleLabels[currentUser.role] || currentUser.role;
+          navUser.innerHTML = `
+            <span>${currentUser.name} (${roleLabel})</span>
+            <button class="btn btn-sm" onclick="logout()">${t("auth.logout")}</button>
+          `;
+
+          // Show admin menus
+          if (currentUser.role === "admin") {
+            document.getElementById("templatesNav").style.display = "";
+            document.getElementById("usersNav").style.display = "";
+          }
+        }
+      }
+
+      async function logout() {
+        await fetch(url("/api/auth/logout"), { method: "POST" });
+        window.location.href = url("/login.html");
+      }
+
+      // =====================================================
+      // Working Day Utilities (주말 제외)
+      // =====================================================
+      function isWeekend(date) {
+        const day = date.getDay();
+        return day === 0 || day === 6; // Sunday = 0, Saturday = 6
+      }
+
+      function addWorkingDays(startDate, days) {
+        const result = new Date(startDate);
+        let addedDays = 0;
+        while (addedDays < days) {
+          result.setDate(result.getDate() + 1);
+          if (!isWeekend(result)) {
+            addedDays++;
+          }
+        }
+        return result;
+      }
+
+      function getNextWorkingDay(date) {
+        const result = new Date(date);
+        result.setDate(result.getDate() + 1);
+        while (isWeekend(result)) {
+          result.setDate(result.getDate() + 1);
+        }
+        return result;
+      }
+
+      function formatDate(date) {
+        return date.toISOString().split("T")[0];
+      }
+
+      function calculateWorkingDaysBetween(start, end) {
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        let count = 0;
+        const current = new Date(startDate);
+        while (current <= endDate) {
+          if (!isWeekend(current)) {
+            count++;
+          }
+          current.setDate(current.getDate() + 1);
+        }
+        return count;
+      }
+
+      // =====================================================
+      // Initialization
+      // =====================================================
+      async function init() {
+        const authed = await checkAuth();
+        if (!authed) return;
+
+        await Promise.all([loadCategories(), loadAffiliations(), loadOwners()]);
+        loadProjects();
+        document.getElementById("projectStartDate").valueAsDate = new Date();
+      }
+
+      async function loadCategories() {
+        const res = await fetch(url("/api/categories"));
+        categories = await res.json();
+      }
+
+      async function loadAffiliations() {
+        const res = await fetch(url("/api/affiliations"));
+        affiliations = await res.json();
+      }
+
+      async function loadOwners() {
+        const res = await fetch(url("/api/owners"));
+        owners = await res.json();
+      }
+
+      async function loadProjects() {
+        try {
+          const status = document.getElementById("statusFilter").value;
+          let url = "/api/projects";
+          if (status) url += `?status=${status}`;
+
+          const res = await fetch(url);
+          projects = await res.json();
+          renderProjectList();
+        } catch (error) {
+          console.error("Failed to load projects:", error);
+        }
+      }
+
+      function renderProjectList() {
+        const container = document.getElementById("projectList");
+        if (projects.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state"><p>프로젝트가 없습니다.</p></div>';
+          return;
+        }
+
+        container.innerHTML = projects
+          .map(
+            (p) => `
+        <div class="project-item ${currentProject?.id === p.project_id ? "active" : ""} ${p.is_project_delayed ? "delayed" : ""}"
+             onclick="loadProjectDetail(${p.project_id})">
+          <div class="project-item-header">
+            <div>
+              <h4>${escapeHtml(p.project_name)}</h4>
+              <p>${escapeHtml(p.category_name)} > ${escapeHtml(p.subcategory_name)}</p>
+            </div>
+            <span class="badge ${p.project_status === "active" ? "" : "badge-success"}">${getStatusLabel(p.project_status)}</span>
+          </div>
+          <div class="project-meta">
+            ${p.delayed_tasks_count > 0 ? `<span class="badge badge-danger">${p.delayed_tasks_count} delayed tasks</span>` : ""}
+            <span class="badge">${p.completed_tasks || 0}/${p.total_tasks || 0} tasks completed</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar">
+              <div class="progress-bar-fill" style="width: ${p.progress_percent || 0}%"></div>
+            </div>
+          </div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      async function loadProjectDetail(projectId) {
+        try {
+          const res = await fetch(url(`/api/projects/${projectId}`));
+          currentProject = await res.json();
+          renderProjectDetail();
+          renderProjectList();
+        } catch (error) {
+          console.error("Failed to load project:", error);
+        }
+      }
+
+      function renderProjectDetail() {
+        const p = currentProject;
+        const container = document.getElementById("projectDetail");
+
+        container.innerHTML = `
+        <div class="project-detail-header">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <h2>${escapeHtml(p.name)}</h2>
+              <p style="color: #666;">${escapeHtml(p.category_name)} > ${escapeHtml(p.subcategory_name)}</p>
+            </div>
+            <div class="btn-group">
+              <a href="${url('/gantt.html')}?project=${p.id}" class="btn-gantt" title="간트 차트 보기">📊 Gantt Chart</a>
+              <select onchange="updateProjectStatus(${p.id}, this.value)" style="padding: 8px;">
+                <option value="active" ${p.status === "active" ? "selected" : ""}>Active</option>
+                <option value="on_hold" ${p.status === "on_hold" ? "selected" : ""}>On Hold</option>
+                <option value="completed" ${p.status === "completed" ? "selected" : ""}>Completed</option>
+                <option value="cancelled" ${p.status === "cancelled" ? "selected" : ""}>Cancelled</option>
+              </select>
+            </div>
+          </div>
+          <div class="project-info-grid">
+            ${p.project_number ? `<div class="project-info-item"><label>Project Number</label><span>${escapeHtml(p.project_number)}</span></div>` : ""}
+            ${p.customer_name ? `<div class="project-info-item"><label>Customer</label><span>${escapeHtml(p.customer_name)}</span></div>` : ""}
+            ${p.customer_code ? `<div class="project-info-item"><label>Customer ID</label><span>${escapeHtml(p.customer_code)}</span></div>` : ""}
+            <div class="project-info-item">
+              <label>Start Date</label>
+              <input type="date" value="${p.start_date || ""}" onchange="updateProjectStartDate(${p.id}, this.value)">
+            </div>
+            <div class="project-info-item"><label>Target End Date</label><span>${p.target_end_date || "-"}</span></div>
+          </div>
+          ${
+            p.progress
+              ? `
+            <div class="progress-container">
+              <div class="progress-bar">
+                <div class="progress-bar-fill" style="width: ${p.progress.progress_percent || 0}%"></div>
+              </div>
+              <div class="progress-text">${p.progress.completed_tasks || 0}/${p.progress.total_tasks || 0} Tasks Completed (${p.progress.progress_percent || 0}%)</div>
+            </div>
+          `
+              : ""
+          }
+        </div>
+
+        <div class="project-detail-body">
+          <!-- Members -->
+          <div class="members-section">
+            <div class="members-header">
+              <h3>담당자</h3>
+            </div>
+            <div class="members-list">
+              ${(p.members || [])
+                .map(
+                  (m) => `
+                <div class="member-card">
+                  <span>${escapeHtml(m.name)}</span>
+                  ${m.affiliation_name ? `<span class="member-affiliation" style="background: ${m.affiliation_color || "#6c757d"}">${escapeHtml(m.affiliation_name)}</span>` : ""}
+                  ${m.email ? `<span style="color: #999; font-size: 11px;">${escapeHtml(m.email)}</span>` : ""}
+                  <button class="member-delete" onclick="deleteMember(${m.id})" title="삭제">&times;</button>
+                </div>
+              `,
+                )
+                .join("")}
+              <div class="add-member-inline">
+                <input type="text" id="newMemberName" placeholder="Name">
+                <input type="email" id="newMemberEmail" placeholder="Email">
+                <select id="newMemberAffiliation">
+                  <option value="">Select Affiliation</option>
+                  ${affiliations.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("")}
+                </select>
+                <button type="button" onclick="addMember(${p.id})">Add</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tasks -->
+          <h3 style="margin-bottom: 15px; font-size: 14px;">Task List</h3>
+          <div class="task-header-row">
+            <div>Task</div>
+            <div>Planned Schedule</div>
+            <div>Actual Schedule</div>
+            <div>Delay</div>
+            <div>Status</div>
+          </div>
+          ${renderTasksByGroup(p.tasks, p.taskGroups)}
+        </div>
+      `;
+      }
+
+      function renderTasksByGroup(tasks, groups) {
+        if (!tasks || tasks.length === 0) {
+          return '<div class="empty-state"><p>No tasks available.</p></div>';
+        }
+
+        const grouped = {};
+        const ungrouped = [];
+
+        for (const task of tasks) {
+          if (task.group_id) {
+            if (!grouped[task.group_id]) {
+              grouped[task.group_id] = {
+                name: task.group_name,
+                color: task.group_color,
+                tasks: [],
+              };
+            }
+            grouped[task.group_id].tasks.push(task);
+          } else {
+            ungrouped.push(task);
+          }
+        }
+
+        let html = "";
+
+        for (const groupId in grouped) {
+          const group = grouped[groupId];
+          html += `
+          <div class="task-group">
+            <div class="task-group-header" style="background: ${group.color || "#6c757d"}">
+              ${escapeHtml(group.name)}
+              <span class="group-count">${group.tasks.length}</span>
+            </div>
+            ${group.tasks.map((t) => renderTaskRow(t)).join("")}
+          </div>
+        `;
+        }
+
+        if (ungrouped.length > 0) {
+          html += ungrouped.map((t) => renderTaskRow(t)).join("");
+        }
+
+        return html;
+      }
+
+      function renderTaskRow(task) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Calculate delay based on actual vs planned start date
+        let delayDays = 0;
+        let delayType = "";
+
+        if (task.status === "completed" || task.status === "skipped") {
+          // Completed task - show if it was late
+          if (task.actual_end_date && task.planned_end_date) {
+            const actualEnd = new Date(task.actual_end_date);
+            const plannedEnd = new Date(task.planned_end_date);
+            delayDays = Math.ceil(
+              (actualEnd - plannedEnd) / (1000 * 60 * 60 * 24),
+            );
+            delayType = delayDays > 0 ? "delayed" : "on-time";
+          } else {
+            delayType = "on-time";
+          }
+        } else if (task.actual_start_date) {
+          // In progress - compare actual start with planned start
+          const actualStart = new Date(task.actual_start_date);
+          const plannedStart = new Date(task.planned_start_date);
+          delayDays = Math.ceil(
+            (actualStart - plannedStart) / (1000 * 60 * 60 * 24),
+          );
+          delayType = delayDays > 0 ? "delayed" : "on-time";
+        } else if (task.planned_start_date) {
+          // Not started - check if should have started
+          const plannedStart = new Date(task.planned_start_date);
+          if (today > plannedStart) {
+            delayDays = Math.ceil(
+              (today - plannedStart) / (1000 * 60 * 60 * 24),
+            );
+            delayType = "delayed";
+          } else {
+            delayDays = Math.ceil(
+              (plannedStart - today) / (1000 * 60 * 60 * 24),
+            );
+            delayType = "remaining";
+          }
+        }
+
+        const rowClass =
+          task.status === "completed"
+            ? "completed"
+            : task.status === "in_progress"
+              ? "in-progress"
+              : delayType === "delayed" && task.status === "pending"
+                ? "delayed"
+                : "";
+
+        return `
+        <div class="task-row ${rowClass}">
+          <div class="task-name-cell">
+            <span class="task-name">${escapeHtml(task.name)}</span>
+            ${
+              task.owners && task.owners.length > 0
+                ? `
+              <div class="task-owners">
+                ${task.owners.map((o) => `<span class="owner-badge" style="background: ${o.color}">${escapeHtml(o.name)}</span>`).join("")}
+              </div>
+            `
+                : ""
+            }
+          </div>
+          <div class="date-cell">
+            <div class="date-row">
+              <small>Start:</small>
+              <span class="planned-date">${task.planned_start_date || "-"}</span>
+            </div>
+            <div class="date-row">
+              <small>End:</small>
+              <span class="planned-date">${task.planned_end_date || "-"}</span>
+            </div>
+          </div>
+          <div class="date-cell">
+            <div class="date-row">
+              <input type="date" value="${task.actual_start_date || ""}"
+                     onchange="updateTaskActualStart(${task.id}, this.value)"
+                     title="실제 시작일">
+            </div>
+            <div class="date-row">
+              <input type="date" value="${task.actual_end_date || ""}"
+                     onchange="updateTaskActualEnd(${task.id}, this.value)"
+                     title="실제 종료일">
+            </div>
+          </div>
+          <div class="delay-cell">
+            ${
+              delayType === "delayed"
+                ? `<span class="delay-badge delayed">+${delayDays}Day(s)</span>`
+                : delayType === "on-time"
+                  ? `<span class="delay-badge on-time">${delayDays > 0 ? "+" + delayDays + "Day(s)" : "On Time"}</span>`
+                  : delayType === "remaining"
+                    ? `<span class="delay-badge remaining">D-${delayDays}</span>`
+                    : "-"
+            }
+          </div>
+          <div class="status-cell">
+            <select onchange="updateTaskStatus(${task.id}, this.value)">
+              <option value="pending" ${task.status === "pending" ? "selected" : ""}>Pending</option>
+              <option value="in_progress" ${task.status === "in_progress" ? "selected" : ""}>In Progress</option>
+              <option value="completed" ${task.status === "completed" ? "selected" : ""}>Completed</option>
+              <option value="skipped" ${task.status === "skipped" ? "selected" : ""}>Skipped</option>
+            </select>
+          </div>
+        </div>
+      `;
+      }
+
+      // =====================================================
+      // Project Updates
+      // =====================================================
+      async function updateProjectStartDate(projectId, newStartDate) {
+        if (!newStartDate) return;
+
+        try {
+          // Update project start date and recalculate all task dates
+          await fetch(url(`/api/projects/${projectId}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ start_date: newStartDate }),
+          });
+
+          // Recalculate task dates based on new start date
+          await recalculateTaskDates(projectId, newStartDate);
+
+          await loadProjectDetail(projectId);
+          loadProjects();
+        } catch (error) {
+          console.error("Failed to update project start date:", error);
+        }
+      }
+
+      async function recalculateTaskDates(projectId, startDate) {
+        // Get current tasks
+        const res = await fetch(url(`/api/projects/${projectId}`));
+        const project = await res.json();
+
+        if (!project.tasks || project.tasks.length === 0) return;
+
+        let currentDate = new Date(startDate);
+        // Ensure we start on a working day
+        while (isWeekend(currentDate)) {
+          currentDate.setDate(currentDate.getDate() + 1);
+        }
+
+        // Get templates to know duration
+        const templatesRes = await fetch(url(`/api/task-templates?subcategory_id=${project.subcategory_id}`),
+        );
+        const templates = await templatesRes.json();
+        const templateMap = {};
+        templates.forEach((t) => (templateMap[t.id] = t));
+
+        for (const task of project.tasks) {
+          const template = templateMap[task.template_id];
+          const duration = template ? template.default_duration_days : 7;
+
+          const plannedStart = formatDate(currentDate);
+          const plannedEnd = formatDate(
+            addWorkingDays(currentDate, duration - 1),
+          );
+
+          await fetch(url(`/api/project-tasks/${task.id}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              planned_start_date: plannedStart,
+              planned_end_date: plannedEnd,
+            }),
+          });
+
+          // Next task starts the next working day after this task ends
+          currentDate = getNextWorkingDay(new Date(plannedEnd));
+        }
+      }
+
+      async function updateProjectStatus(projectId, status) {
+        try {
+          await fetch(url(`/api/projects/${projectId}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+          });
+          loadProjects();
+        } catch (error) {
+          console.error("Failed to update project:", error);
+        }
+      }
+
+      // =====================================================
+      // Task Updates with Auto Status
+      // =====================================================
+      async function updateTaskActualStart(taskId, value) {
+        const updates = { actual_start_date: value || null };
+
+        // Auto-set status to in_progress when start date is entered
+        if (value) {
+          updates.status = "in_progress";
+        }
+
+        try {
+          await fetch(url(`/api/project-tasks/${taskId}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updates),
+          });
+          loadProjectDetail(currentProject.id);
+          loadProjects();
+        } catch (error) {
+          console.error("Failed to update task:", error);
+        }
+      }
+
+      async function updateTaskActualEnd(taskId, value) {
+        const updates = { actual_end_date: value || null };
+
+        // Auto-set status to completed when end date is entered
+        if (value) {
+          updates.status = "completed";
+        }
+
+        try {
+          await fetch(url(`/api/project-tasks/${taskId}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updates),
+          });
+          loadProjectDetail(currentProject.id);
+          loadProjects();
+        } catch (error) {
+          console.error("Failed to update task:", error);
+        }
+      }
+
+      async function updateTaskStatus(taskId, status) {
+        try {
+          await fetch(url(`/api/project-tasks/${taskId}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+          });
+          loadProjectDetail(currentProject.id);
+          loadProjects();
+        } catch (error) {
+          console.error("Failed to update task:", error);
+        }
+      }
+
+      // =====================================================
+      // Member Management
+      // =====================================================
+      async function addMember(projectId) {
+        const name = document.getElementById("newMemberName").value.trim();
+        const email = document.getElementById("newMemberEmail").value.trim();
+        const affiliationId = document.getElementById(
+          "newMemberAffiliation",
+        ).value;
+
+        if (!name) {
+          alert("이름을 입력하세요.");
+          return;
+        }
+
+        try {
+          await fetch(url(`/api/projects/${projectId}/members`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              email: email || null,
+              affiliation_id: affiliationId || null,
+            }),
+          });
+          loadProjectDetail(projectId);
+        } catch (error) {
+          console.error("Failed to add member:", error);
+        }
+      }
+
+      async function deleteMember(memberId) {
+        if (!confirm("Are you sure you want to remove this member?")) return;
+
+        try {
+          await fetch(url(`/api/project-members/${memberId}`), {
+            method: "DELETE",
+          });
+          loadProjectDetail(currentProject.id);
+        } catch (error) {
+          console.error("Failed to delete member:", error);
+        }
+      }
+
+      // =====================================================
+      // Modal functions
+      // =====================================================
+      function showNewProjectModal() {
+        document.getElementById("projectModalTitle").textContent =
+          "새 프로젝트";
+        document.getElementById("projectForm").reset();
+        document.getElementById("projectStartDate").valueAsDate = new Date();
+
+        const categorySelect = document.getElementById("projectCategory");
+        categorySelect.innerHTML =
+          '<option value="">Select Category</option>' +
+          categories
+            .map(
+              (c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`,
+            )
+            .join("");
+
+        document.getElementById("projectSubcategory").innerHTML =
+          '<option value="">Select Subcategory</option>';
+
+        document.getElementById("projectModal").classList.add("active");
+      }
+
+      async function loadSubcategoriesForProject() {
+        const categoryId = document.getElementById("projectCategory").value;
+        const subcategorySelect = document.getElementById("projectSubcategory");
+
+        if (!categoryId) {
+          subcategorySelect.innerHTML =
+            '<option value="">Select Subcategory</option>';
+          return;
+        }
+
+        const res = await fetch(url(`/api/subcategories?category_id=${categoryId}`));
+        subcategories = await res.json();
+
+        subcategorySelect.innerHTML =
+          '<option value="">Select Subcategory</option>' +
+          subcategories
+            .map(
+              (s) =>
+                `<option value="${s.id}">${escapeHtml(s.name)} (${s.template_count} tasks)</option>`,
+            )
+            .join("");
+      }
+
+      function closeProjectModal() {
+        document.getElementById("projectModal").classList.remove("active");
+      }
+
+      async function saveProject(e) {
+        e.preventDefault();
+
+        const data = {
+          name: document.getElementById("projectName").value,
+          project_number: document.getElementById("projectNumber").value,
+          subcategory_id: document.getElementById("projectSubcategory").value,
+          customer_name: document.getElementById("customerName").value,
+          customer_code: document.getElementById("customerCode").value,
+          start_date: document.getElementById("projectStartDate").value,
+          target_end_date:
+            document.getElementById("projectTargetDate").value || null,
+          description: document.getElementById("projectDescription").value,
+        };
+
+        try {
+          const res = await fetch(url("/api/projects"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          if (!res.ok) {
+            const error = await res.json();
+            alert(error.error || "Failed to create project.");
+            return;
+          }
+
+          const project = await res.json();
+          closeProjectModal();
+
+          // Recalculate with working days
+          await recalculateTaskDates(project.id, data.start_date);
+
+          loadProjects();
+          loadProjectDetail(project.id);
+        } catch (error) {
+          console.error("Failed to save project:", error);
+          alert("Failed to create project.");
+        }
+      }
+
+      // =====================================================
+      // Utilities
+      // =====================================================
+      function getStatusLabel(status) {
+        return t(`status.${status}`) || status;
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Reload on language change
+      window.addEventListener("languageChanged", () => {
+        // Update filter options
+        applyTranslations();
+        updateNavUser();
+        loadProjects();
+        if (currentProject) {
+          renderProjectDetail();
+        }
+      });
+
+      // Initialize
+      init();
+    </script>
+  </body>
+</html>

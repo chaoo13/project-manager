@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Project Manager</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">Project Manager</div>
+      <ul class="nav-menu">
+        <li>
+          <a href="/" class="active" data-i18n="nav.dashboard">대시보드</a>
+        </li>
+        <li><a href="/projects.html" data-i18n="nav.projects">프로젝트</a></li>
+        <li><a href="/gantt.html" data-i18n="nav.gantt">간트 차트</a></li>
+        <li id="templatesNav" style="display:none">
+          <a href="/templates.html" data-i18n="nav.templates">템플릿 관리</a>
+        </li>
+        <li id="usersNav" style="display:none">
+          <a href="/users.html" data-i18n="users.title">사용자 관리</a>
+        </li>
+      </ul>
+      <div class="nav-user" id="navUser"></div>
+    </nav>
+
+    <div class="container">
+      <h1 data-i18n="dashboard.title">대시보드</h1>
+      <div class="dashboard-cards" id="dashboardCards">
+        <div class="card">
+          <h3 data-i18n="dashboard.totalProjects">전체 프로젝트</h3>
+          <div class="card-value" id="totalProjects">0</div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="dashboard.activeProjects">진행 중</h3>
+          <div class="card-value" id="activeProjects">0</div>
+        </div>
+        <div class="card card-warning">
+          <h3 data-i18n="dashboard.delayedProjects">지연 프로젝트</h3>
+          <div class="card-value" id="delayedProjects">0</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 data-i18n="dashboard.delayedTasks">지연된 태스크</h2>
+        <div class="task-list" id="delayedTasks">
+          <p class="empty-message" data-i18n="dashboard.noDelayedTasks">
+            지연된 태스크가 없습니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 data-i18n="dashboard.upcomingTasks">다가오는 태스크</h2>
+        <div class="task-list" id="upcomingTasks">
+          <p class="empty-message" data-i18n="dashboard.noUpcomingTasks">
+            예정된 태스크가 없습니다.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/basepath.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+      let currentUser = null;
+
+      async function checkAuth() {
+        try {
+          const res = await fetch(url("/api/auth/me"));
+          if (!res.ok) {
+            window.location.href = url("/login.html");
+            return false;
+          }
+          currentUser = await res.json();
+          updateNavUser();
+          return true;
+        } catch (error) {
+          window.location.href = url("/login.html");
+          return false;
+        }
+      }
+
+      function updateNavUser() {
+        const navUser = document.getElementById("navUser");
+        if (currentUser) {
+          const roleLabels = { admin: t("users.roleAdmin"), manager: t("users.roleManager"), viewer: t("users.roleViewer") };
+          const roleLabel = roleLabels[currentUser.role] || currentUser.role;
+          navUser.innerHTML = `
+            <span>${currentUser.name} (${roleLabel})</span>
+            <button class="btn btn-sm" onclick="logout()">${t("auth.logout")}</button>
+          `;
+
+          // Show admin menus
+          if (currentUser.role === "admin") {
+            document.getElementById("templatesNav").style.display = "";
+            document.getElementById("usersNav").style.display = "";
+          }
+        }
+      }
+
+      async function logout() {
+        await fetch(url("/api/auth/logout"), { method: "POST" });
+        window.location.href = url("/login.html");
+      }
+
+      async function loadDashboard() {
+        try {
+          const res = await fetch(url("/api/dashboard"));
+          const data = await res.json();
+
+          document.getElementById("totalProjects").textContent =
+            data.total_projects;
+          document.getElementById("activeProjects").textContent =
+            data.active_projects;
+          document.getElementById("delayedProjects").textContent =
+            data.delayed_projects;
+
+          // Delayed tasks
+          const delayedContainer = document.getElementById("delayedTasks");
+          if (data.delayed_tasks && data.delayed_tasks.length > 0) {
+            const delayedLabel =
+              currentLang === "en" ? "days delayed" : "일 지연";
+            delayedContainer.innerHTML = data.delayed_tasks
+              .map(
+                (task) => `
+            <div class="task-item task-delayed">
+              <div class="task-info">
+                <strong>${escapeHtml(task.name)}</strong>
+                <span class="task-project">${escapeHtml(task.project_name)}</span>
+              </div>
+              <div class="task-meta">
+                <span class="badge badge-danger">${Math.abs(Math.floor(task.days_remaining))} ${delayedLabel}</span>
+              </div>
+            </div>
+          `,
+              )
+              .join("");
+          } else {
+            delayedContainer.innerHTML = `<p class="empty-message">${t("dashboard.noDelayedTasks")}</p>`;
+          }
+
+          // Upcoming tasks
+          const upcomingContainer = document.getElementById("upcomingTasks");
+          if (data.upcoming_tasks && data.upcoming_tasks.length > 0) {
+            const remainingLabel =
+              currentLang === "en" ? "days left" : "일 남음";
+            upcomingContainer.innerHTML = data.upcoming_tasks
+              .map(
+                (task) => `
+            <div class="task-item">
+              <div class="task-info">
+                <strong>${escapeHtml(task.name)}</strong>
+                <span class="task-project">${escapeHtml(task.project_name)}</span>
+              </div>
+              <div class="task-meta">
+                <span class="badge">${Math.floor(task.days_remaining)} ${remainingLabel}</span>
+              </div>
+            </div>
+          `,
+              )
+              .join("");
+          } else {
+            upcomingContainer.innerHTML = `<p class="empty-message">${t("dashboard.noUpcomingTasks")}</p>`;
+          }
+        } catch (error) {
+          console.error("Dashboard load error:", error);
+        }
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Reload on language change
+      window.addEventListener("languageChanged", () => {
+        loadDashboard();
+        updateNavUser();
+      });
+
+      // Initialize
+      async function init() {
+        const authed = await checkAuth();
+        if (authed) {
+          loadDashboard();
+        }
+      }
+      init();
+    </script>
+  </body>
+</html>

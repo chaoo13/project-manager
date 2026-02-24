@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n="templates.title">템플릿 관리 - Project Manager</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .owner-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 500;
+        color: white;
+        margin-right: 4px;
+        margin-bottom: 4px;
+      }
+      .group-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 500;
+        color: white;
+        margin-right: 4px;
+      }
+      .dependency-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        background: #f0f0f0;
+        color: #666;
+        margin-right: 4px;
+        margin-bottom: 4px;
+      }
+      .dependency-badge::before {
+        content: "← ";
+        color: #999;
+      }
+      .checkbox-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 5px;
+      }
+      .checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .checkbox-item:hover {
+        background: #e9ecef;
+      }
+      .checkbox-item input {
+        width: auto;
+        margin: 0;
+      }
+      .checkbox-item.checked {
+        background: #e8f4fd;
+      }
+      .owner-color,
+      .group-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .task-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .add-inline {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed #ddd;
+      }
+      .add-inline input {
+        flex: 1;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .add-inline button {
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      .task-group-section {
+        margin-bottom: 20px;
+      }
+      .task-group-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        border-left: 4px solid #6c757d;
+      }
+      .task-group-header h4 {
+        flex: 1;
+        margin: 0;
+        font-size: 14px;
+      }
+      .task-group-header .group-actions {
+        display: flex;
+        gap: 5px;
+      }
+      .ungrouped-section {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 2px dashed #ddd;
+      }
+      .ungrouped-section h4 {
+        color: #999;
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .group-select-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .group-select-container select {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">Project Manager</div>
+      <ul class="nav-menu">
+        <li><a href="/" data-i18n="nav.dashboard">대시보드</a></li>
+        <li><a href="/projects.html" data-i18n="nav.projects">프로젝트</a></li>
+        <li><a href="/gantt.html" data-i18n="nav.gantt">간트 차트</a></li>
+        <li>
+          <a href="/templates.html" class="active" data-i18n="nav.templates"
+            >템플릿 관리</a
+          >
+        </li>
+        <li>
+          <a href="/users.html" data-i18n="users.title">사용자 관리</a>
+        </li>
+      </ul>
+      <div class="nav-user" id="navUser"></div>
+    </nav>
+
+    <div class="container">
+      <h1 data-i18n="templates.title">템플릿 관리</h1>
+
+      <div class="two-column">
+        <!-- Left: Category & Subcategory List -->
+        <div class="section">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 15px;
+            "
+          >
+            <h2 style="margin: 0" data-i18n="templates.categories">카테고리</h2>
+            <button
+              class="btn-sm"
+              onclick="showCategoryModal()"
+              data-i18n="common.add"
+            >
+              + 추가
+            </button>
+          </div>
+          <div id="categoryList"></div>
+
+          <hr
+            style="margin: 20px 0; border: none; border-top: 1px solid #eee"
+          />
+
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 15px;
+            "
+          >
+            <h2 style="margin: 0" data-i18n="templates.subcategories">
+              서브카테고리
+            </h2>
+            <div class="btn-group">
+              <button
+                class="btn-sm"
+                onclick="showSubcategoryModal()"
+                id="addSubcategoryBtn"
+                disabled
+                data-i18n="common.add"
+              >
+                + 추가
+              </button>
+              <button
+                class="btn-sm btn-success"
+                onclick="showSubcategoryImportModal()"
+                id="importSubcategoryBtn"
+                disabled
+              >
+                📤 <span data-i18n="templates.import">가져오기</span>
+              </button>
+            </div>
+          </div>
+          <div id="subcategoryList">
+            <p class="empty-message" data-i18n="templates.selectCategoryFirst">
+              카테고리를 먼저 선택하세요
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Task Templates -->
+        <div class="section">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 15px;
+            "
+          >
+            <h2 style="margin: 0" data-i18n="templates.taskTemplates">
+              태스크 템플릿
+            </h2>
+            <div class="btn-group">
+              <button
+                class="btn-sm"
+                onclick="showGroupModal()"
+                id="addGroupBtn"
+                disabled
+              >
+                + <span data-i18n="templates.group">그룹</span>
+              </button>
+              <button
+                class="btn-sm btn-success"
+                onclick="showTaskModal()"
+                id="addTaskBtn"
+                disabled
+              >
+                + <span data-i18n="templates.newTask">태스크</span>
+              </button>
+            </div>
+          </div>
+          <div
+            id="selectedSubcategoryInfo"
+            style="
+              margin-bottom: 15px;
+              padding: 10px;
+              background: #e8f4fd;
+              border-radius: 6px;
+              display: none;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+              "
+            >
+              <div>
+                <strong id="selectedSubcategoryName"></strong>
+                <p
+                  id="selectedSubcategoryDesc"
+                  style="font-size: 12px; color: #666; margin-top: 4px"
+                ></p>
+              </div>
+              <div
+                class="btn-group"
+                style="flex-shrink: 0"
+                id="importExportButtons"
+              >
+                <button
+                  class="btn-sm btn-secondary"
+                  onclick="exportTemplate('xlsx')"
+                  data-i18n-title="templates.export"
+                >
+                  📥 Excel
+                </button>
+                <button
+                  class="btn-sm btn-secondary"
+                  onclick="exportTemplate('csv')"
+                  data-i18n-title="templates.export"
+                >
+                  📥 CSV
+                </button>
+                <button
+                  class="btn-sm btn-success"
+                  id="importBtn"
+                  onclick="showImportModal()"
+                  data-i18n-title="templates.import"
+                >
+                  📤 <span data-i18n="templates.import">가져오기</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="taskTemplateList">
+            <p class="empty-message" data-i18n="templates.selectSubcategory">
+              서브카테고리를 선택하면 해당 태스크 템플릿이 표시됩니다
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div class="modal-overlay" id="categoryModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="categoryModalTitle" data-i18n="templates.newCategory">
+            카테고리 추가
+          </h3>
+          <button class="modal-close" onclick="closeCategoryModal()">
+            &times;
+          </button>
+        </div>
+        <form id="categoryForm">
+          <input type="hidden" id="categoryId" />
+          <div class="form-group">
+            <label for="categoryName" data-i18n="common.name">이름</label>
+            <input type="text" id="categoryName" required />
+          </div>
+          <div class="form-group">
+            <label for="categoryDesc" data-i18n="common.description"
+              >설명</label
+            >
+            <textarea id="categoryDesc" rows="3"></textarea>
+          </div>
+          <div class="btn-group">
+            <button type="submit" data-i18n="common.save">저장</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeCategoryModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Subcategory Modal -->
+    <div class="modal-overlay" id="subcategoryModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="subcategoryModalTitle" data-i18n="templates.newSubcategory">
+            서브카테고리 추가
+          </h3>
+          <button class="modal-close" onclick="closeSubcategoryModal()">
+            &times;
+          </button>
+        </div>
+        <form id="subcategoryForm">
+          <input type="hidden" id="subcategoryId" />
+          <div class="form-group">
+            <label for="subcategoryName" data-i18n="common.name">이름</label>
+            <input type="text" id="subcategoryName" required />
+          </div>
+          <div class="form-group">
+            <label for="subcategoryDesc" data-i18n="common.description"
+              >설명</label
+            >
+            <textarea id="subcategoryDesc" rows="3"></textarea>
+          </div>
+          <div class="btn-group">
+            <button type="submit" data-i18n="common.save">저장</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeSubcategoryModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Subcategory Import Modal -->
+    <div class="modal-overlay" id="subcategoryImportModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 data-i18n="templates.importSubcategory">서브카테고리 가져오기</h3>
+          <button class="modal-close" onclick="closeSubcategoryImportModal()">
+            &times;
+          </button>
+        </div>
+        <form id="subcategoryImportForm">
+          <div class="form-group">
+            <label
+              for="newSubcategoryName"
+              data-i18n="templates.subcategoryNameLabel"
+              >서브카테고리 이름</label
+            >
+            <input
+              type="text"
+              id="newSubcategoryName"
+              required
+              data-i18n="templates.newSubcategoryPlaceholder"
+            />
+          </div>
+          <div class="form-group">
+            <label
+              for="newSubcategoryDesc"
+              data-i18n="templates.descriptionOptional"
+              >설명 (선택)</label
+            >
+            <textarea
+              id="newSubcategoryDesc"
+              rows="2"
+              data-i18n="templates.subcategoryDescPlaceholder"
+            ></textarea>
+          </div>
+          <div class="form-group">
+            <label data-i18n="templates.selectFile"
+              >파일 선택 (Excel 또는 CSV)</label
+            >
+            <input
+              type="file"
+              id="subcategoryImportFile"
+              accept=".xlsx,.xls,.csv"
+              required
+              style="
+                padding: 10px;
+                border: 2px dashed #ddd;
+                border-radius: 6px;
+                cursor: pointer;
+              "
+            />
+          </div>
+          <div
+            style="
+              background: #f8f9fa;
+              padding: 12px;
+              border-radius: 6px;
+              margin-bottom: 15px;
+            "
+          >
+            <p style="font-size: 13px; margin-bottom: 8px">
+              <strong data-i18n="templates.fileFormatInfo"
+                >📋 파일 형식 안내</strong
+              >
+            </p>
+            <ul
+              style="
+                font-size: 12px;
+                color: #666;
+                margin: 0;
+                padding-left: 20px;
+              "
+            >
+              <li data-i18n="templates.requiredColumn">필수 컬럼: 태스크명</li>
+              <li data-i18n="templates.optionalColumns">
+                선택 컬럼: 그룹, 설명, 기간(일), 담당자, 선행태스크
+              </li>
+              <li data-i18n="templates.ownerDependencySeparator">
+                담당자/선행태스크는 쉼표로 구분
+              </li>
+            </ul>
+            <button
+              type="button"
+              class="btn-sm"
+              style="margin-top: 10px"
+              onclick="downloadSampleTemplate()"
+              data-i18n="templates.downloadSample"
+            >
+              📄 샘플 파일 다운로드
+            </button>
+          </div>
+          <div class="btn-group">
+            <button type="submit" data-i18n="templates.import">가져오기</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeSubcategoryImportModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Task Group Modal -->
+    <div class="modal-overlay" id="groupModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="groupModalTitle" data-i18n="templates.newTaskGroup">
+            태스크 그룹 추가
+          </h3>
+          <button class="modal-close" onclick="closeGroupModal()">
+            &times;
+          </button>
+        </div>
+        <form id="groupForm">
+          <input type="hidden" id="groupId" />
+          <div class="form-group">
+            <label for="groupName" data-i18n="templates.groupName"
+              >그룹 이름</label
+            >
+            <input
+              type="text"
+              id="groupName"
+              required
+              data-i18n="templates.groupNamePlaceholder"
+            />
+          </div>
+          <div class="form-group">
+            <label for="groupDesc" data-i18n="common.description">설명</label>
+            <textarea
+              id="groupDesc"
+              rows="2"
+              data-i18n="templates.groupDescPlaceholder"
+            ></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="groupColor" data-i18n="templates.color">색상</label>
+              <input type="color" id="groupColor" value="#6c757d" />
+            </div>
+            <div class="form-group">
+              <label for="groupOrder" data-i18n="templates.order">순서</label>
+              <input type="number" id="groupOrder" min="0" value="0" />
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="submit" data-i18n="common.save">저장</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeGroupModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Import Template Modal -->
+    <div class="modal-overlay" id="importModal">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3 data-i18n="templates.importTemplate">템플릿 가져오기</h3>
+          <button class="modal-close" onclick="closeImportModal()">
+            &times;
+          </button>
+        </div>
+        <form id="importForm">
+          <div class="form-group">
+            <label data-i18n="templates.selectFile"
+              >파일 선택 (Excel 또는 CSV)</label
+            >
+            <input
+              type="file"
+              id="importFile"
+              accept=".xlsx,.xls,.csv"
+              required
+              style="
+                padding: 10px;
+                border: 2px dashed #ddd;
+                border-radius: 6px;
+                cursor: pointer;
+              "
+            />
+          </div>
+          <div class="form-group">
+            <label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+              "
+            >
+              <input type="checkbox" id="clearExisting" style="width: auto" />
+              <span data-i18n="templates.clearExisting"
+                >기존 템플릿 삭제 후 가져오기</span
+              >
+            </label>
+            <p
+              style="font-size: 12px; color: #e74c3c; margin-top: 4px"
+              data-i18n="templates.clearWarning"
+            >
+              ⚠️ 이 옵션을 선택하면 현재 서브카테고리의 모든 템플릿이 삭제됩니다
+            </p>
+          </div>
+          <div
+            style="
+              background: #f8f9fa;
+              padding: 12px;
+              border-radius: 6px;
+              margin-bottom: 15px;
+            "
+          >
+            <p style="font-size: 13px; margin-bottom: 8px">
+              <strong data-i18n="templates.fileFormatInfo"
+                >📋 파일 형식 안내</strong
+              >
+            </p>
+            <ul
+              style="
+                font-size: 12px;
+                color: #666;
+                margin: 0;
+                padding-left: 20px;
+              "
+            >
+              <li data-i18n="templates.requiredColumn">필수 컬럼: 태스크명</li>
+              <li data-i18n="templates.optionalColumns">
+                선택 컬럼: 그룹, 설명, 기간(일), 담당자, 선행태스크
+              </li>
+              <li data-i18n="templates.ownerDependencySeparator">
+                담당자/선행태스크는 쉼표로 구분
+              </li>
+            </ul>
+            <button
+              type="button"
+              class="btn-sm"
+              style="margin-top: 10px"
+              onclick="downloadSampleTemplate()"
+              data-i18n="templates.downloadSample"
+            >
+              📄 샘플 파일 다운로드
+            </button>
+          </div>
+          <div class="btn-group">
+            <button type="submit" data-i18n="templates.import">가져오기</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeImportModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Task Template Modal -->
+    <div class="modal-overlay" id="taskModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="taskModalTitle" data-i18n="templates.newTask">
+            태스크 템플릿 추가
+          </h3>
+          <button class="modal-close" onclick="closeTaskModal()">
+            &times;
+          </button>
+        </div>
+        <form id="taskForm">
+          <input type="hidden" id="taskId" />
+          <div class="form-group">
+            <label for="taskName" data-i18n="templates.taskName"
+              >태스크 이름</label
+            >
+            <input
+              type="text"
+              id="taskName"
+              required
+              data-i18n="templates.taskNamePlaceholder"
+            />
+          </div>
+          <div class="form-group">
+            <label for="taskDesc" data-i18n="common.description">설명</label>
+            <textarea
+              id="taskDesc"
+              rows="2"
+              data-i18n="templates.taskDescPlaceholder"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="taskGroup" data-i18n="templates.taskGroup"
+              >태스크 그룹</label
+            >
+            <div class="group-select-container">
+              <select id="taskGroup">
+                <option value="" data-i18n="templates.noGroup">
+                  그룹 없음
+                </option>
+              </select>
+              <button
+                type="button"
+                class="btn-sm"
+                onclick="showGroupModal()"
+                data-i18n="templates.newGroup"
+              >
+                + 새 그룹
+              </button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="taskDuration" data-i18n="templates.defaultDuration"
+                >기본 소요일</label
+              >
+              <input type="number" id="taskDuration" min="1" value="7" />
+            </div>
+            <div class="form-group">
+              <label for="taskOrder" data-i18n="templates.order">순서</label>
+              <input type="number" id="taskOrder" min="0" value="0" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="templates.ownerLabel">담당자 (Owner)</label>
+            <div class="checkbox-group" id="ownerCheckboxes"></div>
+            <div class="add-inline">
+              <input
+                type="text"
+                id="newOwnerName"
+                data-i18n="templates.newOwnerPlaceholder"
+              />
+              <input
+                type="color"
+                id="newOwnerColor"
+                value="#6c757d"
+                style="width: 40px; padding: 2px"
+              />
+              <button
+                type="button"
+                onclick="addNewOwner()"
+                data-i18n="common.add"
+              >
+                추가
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="templates.dependencyLabel"
+              >선행 태스크 (Dependencies)</label
+            >
+            <div class="checkbox-group" id="dependencyCheckboxes">
+              <p
+                class="empty-message"
+                style="font-size: 12px"
+                data-i18n="templates.addTaskFirst"
+              >
+                먼저 다른 태스크를 추가하세요
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" data-i18n="common.save">저장</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              onclick="closeTaskModal()"
+              data-i18n="common.cancel"
+            >
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="js/basepath.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+      let currentUser = null;
+      let selectedCategoryId = null;
+      let selectedSubcategoryId = null;
+      let allOwners = [];
+      let allGroups = [];
+      let currentTemplates = [];
+
+      async function checkAuth() {
+        try {
+          const res = await fetch(url("/api/auth/me"));
+          if (!res.ok) {
+            window.location.href = url("/login.html");
+            return false;
+          }
+          currentUser = await res.json();
+
+          // Only admin can access templates
+          if (currentUser.role !== "admin") {
+            alert(t("users.noPermission"));
+            window.location.href = url("/");
+            return false;
+          }
+
+          updateNavUser();
+          return true;
+        } catch (error) {
+          window.location.href = url("/login.html");
+          return false;
+        }
+      }
+
+      function updateNavUser() {
+        const navUser = document.getElementById("navUser");
+        if (currentUser) {
+          const roleLabels = {
+            admin: t("users.roleAdmin"),
+            manager: t("users.roleManager"),
+            viewer: t("users.roleViewer"),
+          };
+          const roleLabel = roleLabels[currentUser.role] || currentUser.role;
+          navUser.innerHTML = `
+            <span>${currentUser.name} (${roleLabel})</span>
+            <button class="btn btn-sm" onclick="logout()">${t("auth.logout")}</button>
+          `;
+        }
+      }
+
+      async function logout() {
+        await fetch(url("/api/auth/logout"), { method: "POST" });
+        window.location.href = url("/login.html");
+      }
+
+      // ==================== Load Owners ====================
+      async function loadOwners() {
+        const res = await fetch(url("/api/owners"));
+        allOwners = await res.json();
+      }
+
+      async function addNewOwner() {
+        const name = document.getElementById("newOwnerName").value.trim();
+        const color = document.getElementById("newOwnerColor").value;
+        if (!name) return;
+
+        try {
+          const res = await fetch(url("/api/owners"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, color }),
+          });
+          if (res.ok) {
+            await loadOwners();
+            renderOwnerCheckboxes();
+            document.getElementById("newOwnerName").value = "";
+          } else {
+            const error = await res.json();
+            alert(error.error || t("templates.addFailed"));
+          }
+        } catch (e) {
+          alert(t("templates.errorOccurred"));
+        }
+      }
+
+      function renderOwnerCheckboxes(selectedIds = []) {
+        const container = document.getElementById("ownerCheckboxes");
+        container.innerHTML = allOwners
+          .map(
+            (owner) => `
+        <label class="checkbox-item ${selectedIds.includes(owner.id) ? "checked" : ""}">
+          <input type="checkbox" name="owner" value="${owner.id}"
+            ${selectedIds.includes(owner.id) ? "checked" : ""}
+            onchange="this.parentElement.classList.toggle('checked', this.checked)">
+          <span class="owner-color" style="background: ${owner.color}"></span>
+          ${owner.name}
+        </label>
+      `,
+          )
+          .join("");
+      }
+
+      function renderDependencyCheckboxes(
+        currentTaskId = null,
+        selectedIds = [],
+      ) {
+        const container = document.getElementById("dependencyCheckboxes");
+        const availableTasks = currentTemplates.filter(
+          (task) => task.id !== currentTaskId,
+        );
+
+        if (availableTasks.length === 0) {
+          container.innerHTML = `<p class="empty-message" style="font-size: 12px;">${t("templates.noDependencies")}</p>`;
+          return;
+        }
+
+        container.innerHTML = availableTasks
+          .map(
+            (task) => `
+        <label class="checkbox-item ${selectedIds.includes(task.id) ? "checked" : ""}">
+          <input type="checkbox" name="dependency" value="${task.id}"
+            ${selectedIds.includes(task.id) ? "checked" : ""}
+            onchange="this.parentElement.classList.toggle('checked', this.checked)">
+          <span style="color: #666;">#${task.sort_order}</span>
+          ${task.name}
+          ${task.group_name ? `<span class="group-badge" style="background: ${task.group_color}">${task.group_name}</span>` : ""}
+        </label>
+      `,
+          )
+          .join("");
+      }
+
+      // ==================== Task Groups ====================
+      async function loadGroups() {
+        if (!selectedSubcategoryId) return;
+        const res = await fetch(url(`/api/task-groups?subcategory_id=${selectedSubcategoryId}`),
+        );
+        allGroups = await res.json();
+        renderGroupSelect();
+      }
+
+      function renderGroupSelect(selectedGroupId = null) {
+        const select = document.getElementById("taskGroup");
+        select.innerHTML =
+          `<option value="">${t("templates.noGroup")}</option>` +
+          allGroups
+            .map(
+              (g) =>
+                `<option value="${g.id}" ${selectedGroupId === g.id ? "selected" : ""}>${g.name}</option>`,
+            )
+            .join("");
+      }
+
+      function showGroupModal(id = null) {
+        if (!selectedSubcategoryId && !id) {
+          alert(t("templates.selectSubcategoryFirst"));
+          return;
+        }
+        document.getElementById("groupModal").classList.add("active");
+        document.getElementById("groupModalTitle").textContent = id
+          ? t("templates.editTaskGroup")
+          : t("templates.newTaskGroup");
+        document.getElementById("groupForm").reset();
+        document.getElementById("groupId").value = id || "";
+        document.getElementById("groupColor").value = "#6c757d";
+        document.getElementById("groupOrder").value = 0;
+      }
+
+      function closeGroupModal() {
+        document.getElementById("groupModal").classList.remove("active");
+      }
+
+      async function editGroup(id) {
+        const group = allGroups.find((g) => g.id === id);
+        if (!group) return;
+
+        document.getElementById("groupModal").classList.add("active");
+        document.getElementById("groupModalTitle").textContent = t(
+          "templates.editTaskGroup",
+        );
+        document.getElementById("groupId").value = id;
+        document.getElementById("groupName").value = group.name;
+        document.getElementById("groupDesc").value = group.description || "";
+        document.getElementById("groupColor").value = group.color || "#6c757d";
+        document.getElementById("groupOrder").value = group.sort_order || 0;
+      }
+
+      async function deleteGroup(id) {
+        if (!confirm(t("templates.confirmDeleteGroup"))) return;
+        await fetch(url(`/api/task-groups/${id}`), { method: "DELETE" });
+        await loadGroups();
+        loadTaskTemplates(selectedSubcategoryId);
+      }
+
+      document
+        .getElementById("groupForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = document.getElementById("groupId").value;
+          const data = {
+            subcategory_id: selectedSubcategoryId,
+            name: document.getElementById("groupName").value,
+            description: document.getElementById("groupDesc").value,
+            color: document.getElementById("groupColor").value,
+            sort_order:
+              parseInt(document.getElementById("groupOrder").value) || 0,
+          };
+
+          if (id) {
+            await fetch(url(`/api/task-groups/${id}`), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          } else {
+            await fetch(url("/api/task-groups"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          }
+
+          closeGroupModal();
+          await loadGroups();
+          loadTaskTemplates(selectedSubcategoryId);
+        });
+
+      // ==================== Categories ====================
+      async function loadCategories() {
+        const res = await fetch(url("/api/categories"));
+        const categories = await res.json();
+        const container = document.getElementById("categoryList");
+
+        if (categories.length === 0) {
+          container.innerHTML = `<p class="empty-message">${t("templates.noCategories")}</p>`;
+          return;
+        }
+
+        container.innerHTML = categories
+          .map(
+            (cat) => `
+        <div class="list-item ${selectedCategoryId === cat.id ? "active" : ""}" onclick="selectCategory(${cat.id})">
+          <div class="list-item-info">
+            <h4>${cat.name}</h4>
+            <p>${cat.subcategory_count || 0}${t("templates.subcategoryCount")}</p>
+          </div>
+          <div class="list-item-actions">
+            <button class="btn-sm btn-secondary" onclick="event.stopPropagation(); editCategory(${cat.id})">${t("common.edit")}</button>
+            <button class="btn-sm btn-danger" onclick="event.stopPropagation(); deleteCategory(${cat.id})">${t("common.delete")}</button>
+          </div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      async function selectCategory(id) {
+        selectedCategoryId = id;
+        selectedSubcategoryId = null;
+        document.getElementById("addSubcategoryBtn").disabled = false;
+        document.getElementById("importSubcategoryBtn").disabled = false;
+        document.getElementById("addTaskBtn").disabled = true;
+        document.getElementById("addGroupBtn").disabled = true;
+        document.getElementById("selectedSubcategoryInfo").style.display =
+          "none";
+        loadCategories();
+        loadSubcategories(id);
+        document.getElementById("taskTemplateList").innerHTML =
+          `<p class="empty-message">${t("templates.selectSubcategory")}</p>`;
+      }
+
+      function showCategoryModal(id = null) {
+        document.getElementById("categoryModal").classList.add("active");
+        document.getElementById("categoryModalTitle").textContent = id
+          ? t("templates.editCategory")
+          : t("templates.newCategory");
+        document.getElementById("categoryForm").reset();
+        document.getElementById("categoryId").value = id || "";
+      }
+
+      function closeCategoryModal() {
+        document.getElementById("categoryModal").classList.remove("active");
+      }
+
+      async function editCategory(id) {
+        const res = await fetch(url(`/api/categories/${id}`));
+        const cat = await res.json();
+        showCategoryModal(id);
+        document.getElementById("categoryName").value = cat.name;
+        document.getElementById("categoryDesc").value = cat.description || "";
+      }
+
+      async function deleteCategory(id) {
+        if (!confirm(t("templates.confirmDeleteCategory"))) return;
+        await fetch(url(`/api/categories/${id}`), { method: "DELETE" });
+        selectedCategoryId = null;
+        selectedSubcategoryId = null;
+        loadCategories();
+        document.getElementById("subcategoryList").innerHTML =
+          `<p class="empty-message">${t("templates.selectCategoryFirst")}</p>`;
+        document.getElementById("taskTemplateList").innerHTML =
+          `<p class="empty-message">${t("templates.selectSubcategory")}</p>`;
+      }
+
+      document
+        .getElementById("categoryForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = document.getElementById("categoryId").value;
+          const data = {
+            name: document.getElementById("categoryName").value,
+            description: document.getElementById("categoryDesc").value,
+          };
+
+          if (id) {
+            await fetch(url(`/api/categories/${id}`), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          } else {
+            await fetch(url("/api/categories"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          }
+
+          closeCategoryModal();
+          loadCategories();
+        });
+
+      // ==================== Subcategories ====================
+      async function loadSubcategories(categoryId) {
+        const res = await fetch(url(`/api/subcategories?category_id=${categoryId}`));
+        const subcategories = await res.json();
+        const container = document.getElementById("subcategoryList");
+
+        if (subcategories.length === 0) {
+          container.innerHTML = `<p class="empty-message">${t("templates.noSubcategories")}</p>`;
+          return;
+        }
+
+        container.innerHTML = subcategories
+          .map(
+            (sub) => `
+        <div class="list-item ${selectedSubcategoryId === sub.id ? "active" : ""}" onclick="selectSubcategory(${sub.id})">
+          <div class="list-item-info">
+            <h4>${sub.name}</h4>
+            <p>${sub.template_count || 0}${t("templates.taskCount")}</p>
+          </div>
+          <div class="list-item-actions">
+            <button class="btn-sm btn-secondary" onclick="event.stopPropagation(); editSubcategory(${sub.id})">${t("common.edit")}</button>
+            <button class="btn-sm btn-danger" onclick="event.stopPropagation(); deleteSubcategory(${sub.id})">${t("common.delete")}</button>
+          </div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      async function selectSubcategory(id) {
+        selectedSubcategoryId = id;
+        document.getElementById("addTaskBtn").disabled = false;
+        document.getElementById("addGroupBtn").disabled = false;
+
+        // Load subcategory info
+        const res = await fetch(url(`/api/subcategories/${id}`));
+        const sub = await res.json();
+
+        document.getElementById("selectedSubcategoryInfo").style.display =
+          "block";
+        document.getElementById("selectedSubcategoryName").textContent =
+          sub.name;
+        document.getElementById("selectedSubcategoryDesc").textContent =
+          sub.description || "";
+
+        // Check if subcategory has projects (if so, disable import)
+        const projectsRes = await fetch(url(`/api/projects?subcategory_id=${id}`));
+        const projects = await projectsRes.json();
+        const hasProjects = projects && projects.length > 0;
+
+        const importBtn = document.getElementById("importBtn");
+        const addTaskBtn = document.getElementById("addTaskBtn");
+        const addGroupBtn = document.getElementById("addGroupBtn");
+
+        if (hasProjects) {
+          importBtn.style.display = "none";
+          addTaskBtn.disabled = true;
+          addGroupBtn.disabled = true;
+          document.getElementById("selectedSubcategoryDesc").textContent =
+            (sub.description || "") +
+            ` (${projects.length}${t("templates.projectsInUse")})`;
+        } else {
+          importBtn.style.display = "";
+          addTaskBtn.disabled = false;
+          addGroupBtn.disabled = false;
+        }
+
+        loadSubcategories(selectedCategoryId);
+        await loadGroups();
+        loadTaskTemplates(id, hasProjects);
+      }
+
+      function showSubcategoryModal(id = null) {
+        if (!selectedCategoryId && !id) {
+          alert(t("templates.selectCategoryFirst"));
+          return;
+        }
+        document.getElementById("subcategoryModal").classList.add("active");
+        document.getElementById("subcategoryModalTitle").textContent = id
+          ? t("templates.editSubcategory")
+          : t("templates.newSubcategory");
+        document.getElementById("subcategoryForm").reset();
+        document.getElementById("subcategoryId").value = id || "";
+      }
+
+      function closeSubcategoryModal() {
+        document.getElementById("subcategoryModal").classList.remove("active");
+      }
+
+      async function editSubcategory(id) {
+        const res = await fetch(url(`/api/subcategories/${id}`));
+        const sub = await res.json();
+        showSubcategoryModal(id);
+        document.getElementById("subcategoryName").value = sub.name;
+        document.getElementById("subcategoryDesc").value =
+          sub.description || "";
+      }
+
+      async function deleteSubcategory(id) {
+        if (!confirm(t("templates.confirmDeleteSubcategory"))) return;
+        await fetch(url(`/api/subcategories/${id}`), { method: "DELETE" });
+        selectedSubcategoryId = null;
+        loadSubcategories(selectedCategoryId);
+        document.getElementById("taskTemplateList").innerHTML =
+          `<p class="empty-message">${t("templates.selectSubcategory")}</p>`;
+        document.getElementById("selectedSubcategoryInfo").style.display =
+          "none";
+      }
+
+      document
+        .getElementById("subcategoryForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = document.getElementById("subcategoryId").value;
+          const data = {
+            category_id: selectedCategoryId,
+            name: document.getElementById("subcategoryName").value,
+            description: document.getElementById("subcategoryDesc").value,
+          };
+
+          if (id) {
+            await fetch(url(`/api/subcategories/${id}`), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          } else {
+            await fetch(url("/api/subcategories"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          }
+
+          closeSubcategoryModal();
+          loadSubcategories(selectedCategoryId);
+        });
+
+      // ==================== Task Templates ====================
+      let isReadOnly = false; // Flag for templates with existing projects
+
+      async function loadTaskTemplates(subcategoryId, readOnly = false) {
+        isReadOnly = readOnly;
+        const res = await fetch(url(`/api/task-templates?subcategory_id=${subcategoryId}`),
+        );
+        currentTemplates = await res.json();
+        const container = document.getElementById("taskTemplateList");
+
+        if (currentTemplates.length === 0 && allGroups.length === 0) {
+          container.innerHTML = readOnly
+            ? `<p class="empty-message">${t("templates.noTasksReadonly")}</p>`
+            : `<p class="empty-message">${t("templates.addNewTask")}</p>`;
+          return;
+        }
+
+        // Group tasks by group_id
+        const groupedTasks = {};
+        const ungroupedTasks = [];
+
+        for (const task of currentTemplates) {
+          if (task.group_id) {
+            if (!groupedTasks[task.group_id]) {
+              groupedTasks[task.group_id] = [];
+            }
+            groupedTasks[task.group_id].push(task);
+          } else {
+            ungroupedTasks.push(task);
+          }
+        }
+
+        let html = "";
+
+        // Render groups with their tasks
+        for (const group of allGroups) {
+          const tasks = groupedTasks[group.id] || [];
+          html += `
+          <div class="task-group-section">
+            <div class="task-group-header" style="border-left-color: ${group.color}">
+              <span class="group-color" style="background: ${group.color}"></span>
+              <h4>${group.name}</h4>
+              <span style="color: #999; font-size: 12px;">${tasks.length}${t("templates.taskCount")}</span>
+              ${
+                !readOnly
+                  ? `
+              <div class="group-actions">
+                <button class="btn-sm btn-secondary" onclick="editGroup(${group.id})">${t("common.edit")}</button>
+                <button class="btn-sm btn-danger" onclick="deleteGroup(${group.id})">${t("common.delete")}</button>
+              </div>
+              `
+                  : ""
+              }
+            </div>
+            ${tasks.length > 0 ? tasks.map((task, index) => renderTaskItem(task, index, readOnly)).join("") : `<p class="empty-message" style="font-size: 12px;">${t("templates.noTasksInGroup")}</p>`}
+          </div>
+        `;
+        }
+
+        // Render ungrouped tasks
+        if (ungroupedTasks.length > 0) {
+          html += `
+          <div class="ungrouped-section">
+            <h4>${t("templates.noGroup")}</h4>
+            ${ungroupedTasks.map((task, index) => renderTaskItem(task, index, readOnly)).join("")}
+          </div>
+        `;
+        }
+
+        if (!html) {
+          html = readOnly
+            ? `<p class="empty-message">${t("templates.noTasksReadonly")}</p>`
+            : `<p class="empty-message">${t("templates.addNewTask")}</p>`;
+        }
+
+        container.innerHTML = html;
+      }
+
+      function renderTaskItem(task, index, readOnly = false) {
+        return `
+        <div class="template-task">
+          <div class="task-order">${task.sort_order}</div>
+          <div class="task-content">
+            <h4>${task.name}</h4>
+            <p>${task.description || t("templates.noDescription")}</p>
+            <div class="task-meta">
+              ${
+                task.owners && task.owners.length > 0
+                  ? task.owners
+                      .map(
+                        (o) =>
+                          `<span class="owner-badge" style="background: ${o.color}">${o.name}</span>`,
+                      )
+                      .join("")
+                  : ""
+              }
+              ${
+                task.dependencies && task.dependencies.length > 0
+                  ? task.dependencies
+                      .map(
+                        (d) =>
+                          `<span class="dependency-badge">${d.name}</span>`,
+                      )
+                      .join("")
+                  : ""
+              }
+            </div>
+          </div>
+          <div class="task-duration">${task.default_duration_days}${t("templates.days")}</div>
+          ${
+            !readOnly
+              ? `
+          <div class="list-item-actions">
+            <button class="btn-sm btn-secondary" onclick="editTask(${task.id})">${t("common.edit")}</button>
+            <button class="btn-sm btn-danger" onclick="deleteTask(${task.id})">${t("common.delete")}</button>
+          </div>
+          `
+              : ""
+          }
+        </div>
+      `;
+      }
+
+      async function showTaskModal(id = null) {
+        if (!selectedSubcategoryId && !id) {
+          alert(t("templates.selectSubcategoryFirst"));
+          return;
+        }
+
+        await loadOwners();
+        await loadGroups();
+
+        document.getElementById("taskModal").classList.add("active");
+        document.getElementById("taskModalTitle").textContent = id
+          ? t("templates.editTask")
+          : t("templates.newTask");
+        document.getElementById("taskForm").reset();
+        document.getElementById("taskId").value = id || "";
+        document.getElementById("taskDuration").value = 7;
+        document.getElementById("taskOrder").value = 0;
+
+        renderGroupSelect(null);
+        renderOwnerCheckboxes([]);
+        renderDependencyCheckboxes(id ? parseInt(id) : null, []);
+      }
+
+      function closeTaskModal() {
+        document.getElementById("taskModal").classList.remove("active");
+      }
+
+      async function editTask(id) {
+        await loadOwners();
+        await loadGroups();
+
+        const task = currentTemplates.find((t) => t.id === id);
+        if (!task) return;
+
+        document.getElementById("taskModal").classList.add("active");
+        document.getElementById("taskModalTitle").textContent =
+          t("templates.editTask");
+        document.getElementById("taskId").value = id;
+        document.getElementById("taskName").value = task.name;
+        document.getElementById("taskDesc").value = task.description || "";
+        document.getElementById("taskDuration").value =
+          task.default_duration_days;
+        document.getElementById("taskOrder").value = task.sort_order;
+
+        renderGroupSelect(task.group_id);
+
+        const selectedOwnerIds = task.owners
+          ? task.owners.map((o) => o.id)
+          : [];
+        const selectedDepIds = task.dependencies
+          ? task.dependencies.map((d) => d.id)
+          : [];
+
+        renderOwnerCheckboxes(selectedOwnerIds);
+        renderDependencyCheckboxes(id, selectedDepIds);
+      }
+
+      async function deleteTask(id) {
+        if (!confirm(t("templates.confirmDeleteTask"))) return;
+        await fetch(url(`/api/task-templates/${id}`), { method: "DELETE" });
+        loadTaskTemplates(selectedSubcategoryId);
+        loadSubcategories(selectedCategoryId);
+      }
+
+      document
+        .getElementById("taskForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = document.getElementById("taskId").value;
+
+          // Get selected owners
+          const ownerCheckboxes = document.querySelectorAll(
+            'input[name="owner"]:checked',
+          );
+          const owner_ids = Array.from(ownerCheckboxes).map((cb) =>
+            parseInt(cb.value),
+          );
+
+          // Get selected dependencies
+          const depCheckboxes = document.querySelectorAll(
+            'input[name="dependency"]:checked',
+          );
+          const dependency_ids = Array.from(depCheckboxes).map((cb) =>
+            parseInt(cb.value),
+          );
+
+          // Get selected group
+          const groupSelect = document.getElementById("taskGroup");
+          const group_id = groupSelect.value
+            ? parseInt(groupSelect.value)
+            : null;
+
+          const data = {
+            subcategory_id: selectedSubcategoryId,
+            group_id,
+            name: document.getElementById("taskName").value,
+            description: document.getElementById("taskDesc").value,
+            default_duration_days:
+              parseInt(document.getElementById("taskDuration").value) || 7,
+            sort_order:
+              parseInt(document.getElementById("taskOrder").value) || 0,
+            owner_ids,
+            dependency_ids,
+          };
+
+          if (id) {
+            await fetch(url(`/api/task-templates/${id}`), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          } else {
+            await fetch(url("/api/task-templates"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+          }
+
+          closeTaskModal();
+          loadTaskTemplates(selectedSubcategoryId);
+          loadSubcategories(selectedCategoryId);
+        });
+
+      // ==================== Import/Export ====================
+      function exportTemplate(format) {
+        if (!selectedSubcategoryId) {
+          alert(t("templates.selectSubcategoryFirst"));
+          return;
+        }
+        window.location.href = url(`/api/templates/export/${selectedSubcategoryId}?format=${format}&lang=${currentLang}`);
+      }
+
+      function showImportModal() {
+        if (!selectedSubcategoryId) {
+          alert(t("templates.selectSubcategoryFirst"));
+          return;
+        }
+        const modal = document.getElementById("importModal");
+        modal.style.display = "flex";
+        document.getElementById("importForm").reset();
+      }
+
+      function closeImportModal() {
+        document.getElementById("importModal").style.display = "none";
+      }
+
+      function downloadSampleTemplate() {
+        window.location.href = url(`/api/templates/sample?lang=${currentLang}`);
+      }
+
+      document
+        .getElementById("importForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const fileInput = document.getElementById("importFile");
+          const clearExisting =
+            document.getElementById("clearExisting").checked;
+
+          if (!fileInput.files[0]) {
+            alert(t("templates.selectFilePlease"));
+            return;
+          }
+
+          const formData = new FormData();
+          formData.append("file", fileInput.files[0]);
+
+          try {
+            const res = await fetch(url(`/api/templates/import/${selectedSubcategoryId}?clear=${clearExisting}`),
+              {
+                method: "POST",
+                body: formData,
+              },
+            );
+
+            const data = await res.json();
+
+            if (res.ok) {
+              alert(
+                `${t("templates.importSuccess")}\n- ${t("templates.tasksCount")}: ${data.imported}\n- ${t("templates.groupsCount")}: ${data.groups}`,
+              );
+              closeImportModal();
+              await loadGroups();
+              loadTaskTemplates(selectedSubcategoryId);
+              loadSubcategories(selectedCategoryId);
+            } else {
+              alert(data.error || t("templates.importFailed"));
+            }
+          } catch (error) {
+            alert(t("templates.errorOccurred") + ": " + error.message);
+          }
+        });
+
+      // ==================== Subcategory Import ====================
+      function showSubcategoryImportModal() {
+        if (!selectedCategoryId) {
+          alert(t("templates.selectCategoryFirst"));
+          return;
+        }
+        document
+          .getElementById("subcategoryImportModal")
+          .classList.add("active");
+        document.getElementById("subcategoryImportForm").reset();
+      }
+
+      function closeSubcategoryImportModal() {
+        document
+          .getElementById("subcategoryImportModal")
+          .classList.remove("active");
+      }
+
+      document
+        .getElementById("subcategoryImportForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const name = document
+            .getElementById("newSubcategoryName")
+            .value.trim();
+          const description = document
+            .getElementById("newSubcategoryDesc")
+            .value.trim();
+          const fileInput = document.getElementById("subcategoryImportFile");
+
+          if (!name) {
+            alert(t("templates.enterSubcategoryName"));
+            return;
+          }
+
+          if (!fileInput.files[0]) {
+            alert(t("templates.selectFilePlease"));
+            return;
+          }
+
+          try {
+            // 1. Create subcategory first
+            const createRes = await fetch(url("/api/subcategories"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category_id: selectedCategoryId,
+                name: name,
+                description: description,
+              }),
+            });
+
+            if (!createRes.ok) {
+              const error = await createRes.json();
+              alert(error.error || t("templates.addFailed"));
+              return;
+            }
+
+            const newSubcategory = await createRes.json();
+
+            // 2. Import templates to the new subcategory
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            const importRes = await fetch(url(`/api/templates/import/${newSubcategory.id}?clear=false`),
+              {
+                method: "POST",
+                body: formData,
+              },
+            );
+
+            const importData = await importRes.json();
+
+            if (importRes.ok) {
+              alert(
+                `${t("templates.subcategoryCreated")}\n- ${t("templates.subcategoryLabel")}: ${name}\n- ${t("templates.tasksCount")}: ${importData.imported}\n- ${t("templates.groupsCount")}: ${importData.groups}`,
+              );
+              closeSubcategoryImportModal();
+              loadSubcategories(selectedCategoryId);
+
+              // Select the new subcategory
+              selectedSubcategoryId = newSubcategory.id;
+              await loadGroups();
+              loadTaskTemplates(newSubcategory.id);
+            } else {
+              alert(`${t("templates.importFailed")}: ${importData.error}`);
+              loadSubcategories(selectedCategoryId);
+            }
+          } catch (error) {
+            alert(t("templates.errorOccurred") + ": " + error.message);
+          }
+        });
+
+      // Reload on language change
+      window.addEventListener("languageChanged", () => {
+        applyTranslations();
+        updateNavUser();
+        // Re-render dynamic content with new language
+        loadCategories();
+        if (selectedCategoryId) {
+          loadSubcategories(selectedCategoryId);
+        }
+        if (selectedSubcategoryId) {
+          loadTaskTemplates(selectedSubcategoryId, isReadOnly);
+        }
+      });
+
+      // Initialize
+      async function init() {
+        const authed = await checkAuth();
+        if (authed) {
+          loadCategories();
+          loadOwners();
+        }
+      }
+      init();
+    </script>
+  </body>
+</html>

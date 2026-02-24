@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이메일 인증 - Project Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .verify-card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      padding: 40px;
+      max-width: 450px;
+      width: 100%;
+      text-align: center;
+    }
+    .verify-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+    }
+    .verify-icon.loading { color: #6c757d; }
+    .verify-icon.success { color: #28a745; }
+    .verify-icon.error { color: #dc3545; }
+    .spinner-border {
+      width: 64px;
+      height: 64px;
+    }
+  </style>
+</head>
+<body>
+  <div class="verify-card">
+    <div id="loading">
+      <div class="spinner-border text-primary mb-4" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <h3>이메일 인증 중...</h3>
+      <p class="text-muted">잠시만 기다려주세요.</p>
+    </div>
+
+    <div id="success" style="display: none;">
+      <i class="bi bi-check-circle-fill verify-icon success"></i>
+      <h3>이메일 인증 완료!</h3>
+      <p class="text-muted mb-4">이메일이 성공적으로 인증되었습니다.</p>
+      <a id="loginLink1" href="login.html" class="btn btn-primary btn-lg">로그인하기</a>
+    </div>
+
+    <div id="error" style="display: none;">
+      <i class="bi bi-x-circle-fill verify-icon error"></i>
+      <h3>인증 실패</h3>
+      <p class="text-muted mb-4" id="errorMessage">인증 링크가 유효하지 않거나 만료되었습니다.</p>
+      <div class="d-grid gap-2">
+        <button class="btn btn-outline-primary" onclick="showResendForm()">
+          <i class="bi bi-envelope"></i> 인증 메일 재발송
+        </button>
+        <a href="login.html" class="btn btn-link">로그인 페이지로 이동</a>
+      </div>
+    </div>
+
+    <div id="resendForm" style="display: none;">
+      <i class="bi bi-envelope verify-icon" style="color: #007bff;"></i>
+      <h3>인증 메일 재발송</h3>
+      <p class="text-muted mb-4">가입하신 이메일 주소를 입력해주세요.</p>
+      <form onsubmit="resendVerification(event)">
+        <div class="mb-3">
+          <input type="email" class="form-control form-control-lg" id="resendEmail" placeholder="이메일 주소" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100" id="resendBtn">
+          <i class="bi bi-send"></i> 인증 메일 발송
+        </button>
+      </form>
+      <button class="btn btn-link mt-3" onclick="location.reload()">뒤로가기</button>
+    </div>
+
+    <div id="resendSuccess" style="display: none;">
+      <i class="bi bi-check-circle-fill verify-icon success"></i>
+      <h3>메일 발송 완료!</h3>
+      <p class="text-muted mb-4">인증 메일이 발송되었습니다. 이메일을 확인해주세요.</p>
+      <a href="login.html" class="btn btn-primary btn-lg">로그인 페이지로 이동</a>
+    </div>
+  </div>
+
+  <script src="js/basepath.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token');
+
+      if (!token) {
+        showError('인증 토큰이 없습니다.');
+        return;
+      }
+
+      try {
+        const response = await fetch(url(`/api/auth/verify-email?token=${token}`));
+        const data = await response.json();
+
+        if (response.ok) {
+          showSuccess();
+        } else {
+          showError(data.error || '인증에 실패했습니다.');
+        }
+      } catch (error) {
+        showError('서버 연결에 실패했습니다.');
+      }
+    });
+
+    function showSuccess() {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('success').style.display = 'block';
+    }
+
+    function showError(message) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error').style.display = 'block';
+      document.getElementById('errorMessage').textContent = message;
+    }
+
+    function showResendForm() {
+      document.getElementById('error').style.display = 'none';
+      document.getElementById('resendForm').style.display = 'block';
+    }
+
+    async function resendVerification(event) {
+      event.preventDefault();
+      const email = document.getElementById('resendEmail').value;
+      const btn = document.getElementById('resendBtn');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 발송 중...';
+
+      try {
+        const response = await fetch(url('/api/auth/resend-verification'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          document.getElementById('resendForm').style.display = 'none';
+          document.getElementById('resendSuccess').style.display = 'block';
+        } else {
+          alert(data.error || '발송에 실패했습니다.');
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-send"></i> 인증 메일 발송';
+        }
+      } catch (error) {
+        alert('서버 연결에 실패했습니다.');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send"></i> 인증 메일 발송';
+      }
+    }
+  </script>
+</body>
+</html>

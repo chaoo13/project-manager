@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Database
+database/*.db
+database/*.db-wal
+database/*.db-shm
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Build
+dist/
+build/
+
+# Docker
+.docker/
+
+# SSH keys and PEM files (never commit these!)
+*.pem
+*.key
+deploy/*.pem
+deploy/*.key
+
+# Claude settings
+.claude/
